@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checkweigher cell - HMI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="title">CHECKWEIGHER CELL &middot; LINE 1</div>
+  <div class="hdr-item">Mode <span id="mode" class="val">-</span></div>
+  <div class="hdr-item">Step <span id="step" class="val">-</span></div>
+  <div class="stack" title="stack light">
+    <span id="lamp-red" class="lamp red"></span>
+    <span id="lamp-amber" class="lamp amber"></span>
+    <span id="lamp-green" class="lamp green"></span>
+    <span id="horn" class="horn">HORN</span>
+  </div>
+  <div class="hdr-item">PLC <span id="comm" class="val">-</span></div>
+  <div class="hdr-item clock" id="clock"></div>
+</header>
+
+<main>
+  <section class="panel mimic">
+    <h2>Process overview</h2>
+    <svg id="mimic" viewBox="0 0 800 230" preserveAspectRatio="xMidYMid meet">
+      <!-- belt -->
+      <rect x="40" y="120" width="680" height="22" class="belt" id="belt"/>
+      <circle cx="40" cy="131" r="13" class="pulley"/>
+      <circle cx="720" cy="131" r="13" class="pulley"/>
+      <!-- scale platform -->
+      <rect x="250" y="146" width="85" height="10" class="scale"/>
+      <text x="292" y="176" class="lbl" text-anchor="middle">SCALE</text>
+      <text x="292" y="194" class="num" text-anchor="middle" id="m-weight">- g</text>
+      <!-- feeder -->
+      <rect x="35" y="40" width="50" height="45" class="equip"/>
+      <text x="60" y="33" class="lbl" text-anchor="middle">FEEDER</text>
+      <rect id="m-feeder" x="52" y="85" width="16" height="10" class="off"/>
+      <!-- pusher (above belt, pushes towards viewer = down) -->
+      <rect x="440" y="55" width="70" height="28" class="equip"/>
+      <rect id="m-pusher" x="465" y="83" width="20" height="10" class="rod"/>
+      <text x="475" y="48" class="lbl" text-anchor="middle">PUSHER</text>
+      <!-- reject chute -->
+      <rect x="445" y="160" width="60" height="40" class="chute"/>
+      <text x="475" y="218" class="lbl" text-anchor="middle">REJECT</text>
+      <circle id="m-pe_reject" cx="515" cy="180" r="6" class="pe"/>
+      <!-- accept bin -->
+      <rect x="735" y="150" width="55" height="45" class="chute"/>
+      <text x="762" y="212" class="lbl" text-anchor="middle">ACCEPT</text>
+      <!-- photo-eyes: x = 40 + belt_pos(m) * 425 -->
+      <g id="pes"></g>
+      <!-- motor -->
+      <circle id="m-motor" cx="720" cy="95" r="16" class="motor"/>
+      <text x="720" y="100" class="lbl" text-anchor="middle">M1</text>
+      <!-- items (simulation view only) -->
+      <g id="items"></g>
+      <text x="40" y="224" class="note">dashed boxes = item positions from the simulator, not a PLC signal</text>
+    </svg>
+    <div class="kpis">
+      <div><span class="k">Speed SP</span><span id="k-sp" class="v">-</span></div>
+      <div><span class="k">Speed PV</span><span id="k-pv" class="v">-</span></div>
+      <div><span class="k">Drive ref</span><span id="k-ref" class="v">-</span></div>
+      <div><span class="k">Last item</span><span id="k-last" class="v">-</span></div>
+      <div><span class="k">Total</span><span id="k-total" class="v">-</span></div>
+      <div><span class="k">Accepted</span><span id="k-pass" class="v">-</span></div>
+      <div><span class="k">Rejected</span><span id="k-rej" class="v">-</span></div>
+    </div>
+  </section>
+
+  <section class="panel controls">
+    <h2>Operation</h2>
+    <div class="btns">
+      <button data-cmd="start" class="b-start">START</button>
+      <button data-cmd="stop" class="b-stop">STOP</button>
+      <button data-cmd="cycle_stop">CYCLE STOP</button>
+      <button data-cmd="reset">RESET</button>
+      <button data-cmd="ack_all">ACK ALL</button>
+    </div>
+    <div class="btns">
+      <button data-cmd="auto">AUTO</button>
+      <button data-cmd="manual">MANUAL</button>
+      <button id="jog">JOG (hold)</button>
+      <button data-cmd="divert_toggle">PUSHER</button>
+      <button data-cmd="feed_one">FEED ONE</button>
+    </div>
+    <h3>Setpoints</h3>
+    <form id="sp-form" class="sp">
+      <label>Belt speed <input id="sp-speed" type="number" min="200" max="800" step="10"> mm/s</label>
+      <label>Accept min <input id="sp-wmin" type="number" min="1" max="2000"> g</label>
+      <label>Accept max <input id="sp-wmax" type="number" min="1" max="2000"> g</label>
+      <button type="submit">APPLY</button>
+      <button type="button" data-cmd="reset_counters">RESET COUNTERS</button>
+    </form>
+    <h3>Start permissives</h3>
+    <ul id="perm" class="perm"></ul>
+  </section>
+
+  <section class="panel alarms">
+    <h2>Alarms <span id="alm-count" class="badge">0</span></h2>
+    <table id="alm-table">
+      <thead><tr><th>Alarm</th><th>Type</th><th>State</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <h3>Event journal</h3>
+    <div id="journal" class="journal"></div>
+  </section>
+
+  <section class="panel io">
+    <h2>Remote I/O image (as seen by the PLC)</h2>
+    <div id="io" class="iogrid"></div>
+    <div id="diag" class="diag"></div>
+  </section>
+
+  <section class="panel sim">
+    <h2>Plant simulator panel <span class="simtag">SIMULATION ONLY</span></h2>
+    <div class="btns">
+      <button id="sim-estop" class="b-estop">E-STOP</button>
+      <button id="sim-guard">GUARD DOOR</button>
+      <button data-pulse="start">FIELD START PB</button>
+      <button data-pulse="stop">FIELD STOP PB</button>
+      <button data-pulse="reset">FIELD RESET PB</button>
+    </div>
+    <div class="btns">
+      <button data-fault='{"jam_x": 0.80}'>JAM (divert section)</button>
+      <button data-fault='{"stuck": {"pe_scan": false}}'>PE_SCAN STUCK OFF</button>
+      <button data-fault='{"overload": true}'>MOTOR OVERLOAD</button>
+      <button data-fault='{"analog_dropout": ["weight_ua"]}'>LOAD CELL DROPOUT</button>
+      <button data-fault='{"air_loss": true}'>AIR LOSS</button>
+      <button data-fault='{"io_freeze": true}'>I/O ADAPTER FREEZE</button>
+      <button id="sim-clear">CLEAR FAULTS</button>
+    </div>
+    <div id="sim-faults" class="simfaults"></div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
