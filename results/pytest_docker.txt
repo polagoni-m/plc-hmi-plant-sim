@@ -1,6 +1,6 @@
  Container plc-hmi-plant-sim-plc-1 Running 
- Container plc-hmi-plant-sim-plant-1 Recreate 
  Container plc-hmi-plant-sim-hmi-1 Recreate 
+ Container plc-hmi-plant-sim-plant-1 Recreate 
  Container plc-hmi-plant-sim-hmi-1 Recreated 
  Container plc-hmi-plant-sim-plant-1 Recreated 
  Container plc-hmi-plant-sim-plant-1 Starting 
@@ -13,8 +13,8 @@
  Container plc-hmi-plant-sim-hmi-1 Started 
  Container plc-hmi-plant-sim-plc-1 Waiting 
  Container plc-hmi-plant-sim-plc-1 Healthy 
- Container plc-hmi-plant-sim-tests-run-1c25f1610eef Creating 
- Container plc-hmi-plant-sim-tests-run-1c25f1610eef Created 
+ Container plc-hmi-plant-sim-tests-run-1c9037026424 Creating 
+ Container plc-hmi-plant-sim-tests-run-1c9037026424 Created 
 ============================= test session starts ==============================
 platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python3.12
 cachedir: .pytest_cache
@@ -174,4 +174,4 @@ PASSED tests/unit/test_model.py::test_comm_watchdog_clears_outputs
 PASSED tests/unit/test_model.py::test_io_freeze_stops_heartbeat_and_ignores_writes
 PASSED tests/unit/test_model.py::test_panel_maps_nc_contacts
 PASSED tests/unit/test_model.py::test_delayed_bool
-======================== 73 passed in 342.57s (0:05:42) ========================
+======================== 73 passed in 345.95s (0:05:45) ========================
