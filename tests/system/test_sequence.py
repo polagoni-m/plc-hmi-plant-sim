@@ -20,8 +20,12 @@ def test_sorts_items_by_weight(cell):
     s = cell.wait_sim(lambda s: len(s["accepted"]) + len(s["rejected"]) == 9, 5, "items in bins")
     assert sorted(i["weight_g"] for i in s["accepted"]) == sorted(ACCEPT)
     assert sorted(i["weight_g"] for i in s["rejected"]) == sorted(REJECT)
-    # the full step chain was executed, and nothing tripped
-    assert {5, 10, 20, 30, 32, 40, 50, 60, 70, 72, 80} <= set(cell.steps_seen)
+    # the full step chain was executed, and nothing tripped. The test samples
+    # the step word every ~45 ms, so it only requires the steps that last at
+    # least a few polls. STARTING (10, about 70 ms) and FEED_READY (30, often
+    # a single scan) can be missed; they are the only ways into PURGE (20) and
+    # FEED_RELEASE (32).
+    assert {5, 20, 32, 40, 50, 60, 70, 72, 80} <= set(cell.steps_seen)
     assert not t["status"]["tripped"]
     assert abs(t["last_weight_g"] - weights[-1]) <= 3
 
