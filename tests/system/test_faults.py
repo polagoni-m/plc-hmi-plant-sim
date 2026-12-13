@@ -133,6 +133,17 @@ def test_tacho_dropout_opens_speed_loop(cell):
     cell.wait(lambda t: t["counts"]["total"] > n, 8, "still sorting")
 
 
+def test_tacho_dropout_before_start_still_purges(cell):
+    # the purge length is integrated from the tachometer; with the tach signal
+    # bad it falls back to an estimate from the setpoint, so it cannot hang
+    cell.fault(analog_dropout=["speed_ua"])
+    cell.wait(lambda t: "SPEED_SIGNAL" in cell.alarms(), 1.0, "speed signal alarm")
+    cell.queue([500])
+    cell.start(timeout=12)
+    t = cell.wait(lambda t: t["counts"]["total"] == 1, 15, "item sorted on feed-forward")
+    assert not t["status"]["tripped"] and not t["status"]["pid_enabled"]
+
+
 def test_air_loss_while_running(cell):
     cell.queue([500] * 5)
     cell.start()

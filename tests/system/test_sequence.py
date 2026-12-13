@@ -69,6 +69,23 @@ def test_stop_is_immediate_and_restart_purges_unverified_items(cell):
     assert t["counts"] == {"total": 1, "pass": 1, "reject": 0}, "purged item is not counted"
 
 
+def test_purge_reaches_pusher_at_minimum_speed(cell):
+    # At the lowest setpoint (200 mm/s) a fixed 4 s purge moves the belt only
+    # about 0.75 m. An unverified item left just past the infeed eye must still
+    # reach the pusher before feeding starts; otherwise it runs ahead of the
+    # next tracked item and the sequence trips on a photo-eye fault.
+    cell.plc.set_speed_sp(200)
+    cell.queue([510])
+    cell.post("/items/add", {"weight_g": 500, "x": 0.21})
+    cell.start(timeout=15)
+    t = cell.wait(lambda t: t["counts"]["total"] == 1, 25, "fed item sorted")
+    assert not t["status"]["tripped"]
+    s = cell.wait_sim(lambda s: len(s["accepted"]) + len(s["rejected"]) == 2, 5.0, "both items in bins")
+    assert [i["weight_g"] for i in s["rejected"]] == [500], "leftover item purged to reject"
+    assert [i["weight_g"] for i in s["accepted"]] == [510]
+    assert t["counts"] == {"total": 1, "pass": 1, "reject": 0}
+
+
 def test_speed_loop_tracks_setpoint_under_load(cell):
     cell.queue([500] * 20, exclusive=False)
     cell.start()

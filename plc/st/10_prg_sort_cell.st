@@ -107,7 +107,9 @@ PROGRAM PRG_SortCell
     TS_TASK        : REAL := 0.01;      (* task interval, s (see 99_config.st) *)
     T_JAM_BLOCKED  : TIME := T#1500ms;  (* a photo-eye blocked longer = jam    *)
     T_TRAVEL       : TIME := T#4s;      (* max travel time between photo-eyes *)
-    T_PURGE        : TIME := T#4s;      (* belt run-out after a (re)start      *)
+    T_PURGE        : TIME := T#4s;      (* min. belt run-out after a (re)start *)
+    PURGE_DIST     : REAL := 1.1;       (* m of belt travel the purge needs:
+                                           feed point to PE_DIVERT is 0.95 m  *)
     T_RUNOUT       : TIME := T#1s;      (* cycle stop: run-out after last item *)
     T_PRESTART     : TIME := T#1s;      (* start-up warning horn               *)
     T_FEED_PULSE   : TIME := T#300ms;
@@ -184,6 +186,7 @@ PROGRAM PRG_SortCell
     ItemWeight : REAL;
     SeqRunReq, SeqExtendReq, SeqFeed : BOOL;
     PurgeDivert : BOOL;
+    PurgeDist   : REAL;              (* belt travel since the purge began, m *)
     CountPass, CountReject : BOOL;
 
     (* ------------------------------------------------ manual functions *)
@@ -462,6 +465,7 @@ PROGRAM PRG_SortCell
 
     10: (* STARTING - FB_Drive raises FailToStart if no feedback *)
       SeqRunReq := TRUE;
+      PurgeDist := 0.0;
       IF drvM1.Running THEN
         SeqStep := 20;
       END_IF;
@@ -477,7 +481,18 @@ PROGRAM PRG_SortCell
         PurgeDivert := FALSE;
       END_IF;
       SeqExtendReq := PurgeDivert;
-      IF (tonStep.ET >= T_PURGE) AND NOT PurgeDivert AND divPusher.Retracted THEN
+      (* the purge must move every item that can be on the belt past the
+         pusher, so it is measured in belt travel, not only in time: at the
+         lowest setpoint (200 mm/s) 4 s cover only about 0.75 m. Travel is
+         integrated from the tachometer; with a bad tach signal it is
+         estimated from 80 % of the setpoint (drive droop, conservative). *)
+      IF aiSpeed.Fault THEN
+        PurgeDist := PurgeDist + 0.8 * SpeedSp * TS_TASK / 1000.0;
+      ELSE
+        PurgeDist := PurgeDist + MAX(aiSpeed.Eu, 0.0) * TS_TASK / 1000.0;
+      END_IF;
+      IF (tonStep.ET >= T_PURGE) AND (PurgeDist >= PURGE_DIST)
+         AND NOT PurgeDivert AND divPusher.Retracted THEN
         SeqStep := 30;
       END_IF;
 

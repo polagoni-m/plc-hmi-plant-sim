@@ -8,7 +8,7 @@ stateDiagram-v2
     STOPPED --> PRESTART: start AND start permissives
     PRESTART --> STARTING: horn 1 s
     STARTING --> PURGE: drive run feedback
-    PURGE --> FEED_READY: 4 s run-out, pusher home
+    PURGE --> FEED_READY: 4 s and 1.1 m belt travel, pusher home
     FEED_READY --> FEED_RELEASE: all photo-eyes clear
     FEED_READY --> STOPPED: cycle stop pending, 1 s run-out
     FEED_RELEASE --> TO_SCAN: PE_INFEED rising
@@ -39,7 +39,7 @@ trip alarm.
 | 0 | STOPPED | - | start + permissives | |
 | 5 | PRESTART | horn | 1 s | |
 | 10 | STARTING | M1 run | run feedback | FB_Drive: no feedback in 1 s -> `M1_FEEDBACK` |
-| 20 | PURGE | M1 run, pusher on any item at PE_DIVERT | 4 s, pusher home | jam timers |
+| 20 | PURGE | M1 run, pusher on any item at PE_DIVERT | at least 4 s and 1.1 m of belt travel (tach), pusher home | jam timers |
 | 30 | FEED_READY | M1 run | all eyes clear | a downstream eye blocked > 0.5 s in step 30 or 32 = stuck sensor -> `PE_FAULT` |
 | 32 | FEED_RELEASE | M1 run, feeder pulse 0.3 s | PE_INFEED rising | 3 s -> `NO_PRODUCT` warning, retry |
 | 40 | TO_SCAN | M1 run | PE_SCAN rising | 4 s -> `JAM`; PE_DIVERT first -> `PE_FAULT` (scan eye) |
