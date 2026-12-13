@@ -5,14 +5,19 @@ Used by the HMI backend, the system tests and the benchmark.
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from typing import Any
 
 from pymodbus.client import ModbusTcpClient
+from pymodbus.exceptions import ModbusException
 
 from cell import iomap, tags
 from cell.tags import to_int16
+
+# pymodbus logs every timeout at ERROR level; this client handles them itself
+logging.getLogger("pymodbus").setLevel(logging.CRITICAL)
 
 
 class PlcError(RuntimeError):
@@ -26,30 +31,46 @@ class PlcClient:
 
     # ------------------------------------------------------------ basics
     def connect(self, wait_s: float = 0.0) -> bool:
+        """Connect and prove the PLC answers (a TCP accept alone can come from
+        a port proxy while the runtime is still starting)."""
         deadline = time.monotonic() + wait_s
         while True:
-            if self.client.connect():
-                return True
+            try:
+                if self.client.connect():
+                    self.read_mw(tags.MW_STEP, 1)
+                    return True
+            except (PlcError, ModbusException, OSError):
+                self.client.close()
             if time.monotonic() >= deadline:
                 return False
             time.sleep(0.25)
 
+    def _call(self, fn, *args, **kw):
+        """Run one Modbus request; on a broken connection reconnect and retry once."""
+        with self._lock:
+            for attempt in (0, 1):
+                try:
+                    if not self.client.connected:
+                        self.client.connect()
+                    rr = fn(*args, **kw)
+                    if rr.isError():
+                        raise PlcError(str(rr))
+                    return rr
+                except (ModbusException, OSError) as e:
+                    self.client.close()
+                    if attempt:
+                        raise PlcError(str(e)) from e
+        raise AssertionError("unreachable")
+
     def close(self) -> None:
         self.client.close()
 
-    def _check(self, rr):
-        if rr.isError():
-            raise PlcError(str(rr))
-        return rr
-
     def read_mw(self, start: int = 0, count: int = tags.MW_BLOCK_LEN) -> list[int]:
-        with self._lock:
-            rr = self._check(self.client.read_holding_registers(tags.mw(start), count=count, slave=1))
+        rr = self._call(self.client.read_holding_registers, tags.mw(start), count=count, slave=1)
         return list(rr.registers)
 
     def write_mw(self, n: int, value: int) -> None:
-        with self._lock:
-            self._check(self.client.write_register(tags.mw(n), value & 0xFFFF, slave=1))
+        self._call(self.client.write_register, tags.mw(n), value & 0xFFFF, slave=1)
 
     # ---------------------------------------------------------- commands
     def command(self, name: str, wait: bool = True, timeout: float = 1.0) -> float:
@@ -89,11 +110,11 @@ class PlcClient:
 
     def field_io(self) -> dict[str, Any]:
         """Raw remote I/O image as the PLC sees it (%IX100.., %QX100.., %IW100.., %QW100..)."""
-        with self._lock:
-            di = self._check(self.client.read_discrete_inputs(iomap.OPENPLC_DI_OFFSET, count=iomap.N_DI, slave=1)).bits
-            co = self._check(self.client.read_coils(iomap.OPENPLC_COIL_OFFSET, count=iomap.N_CO, slave=1)).bits
-            ir = self._check(self.client.read_input_registers(iomap.OPENPLC_IR_OFFSET, count=iomap.N_IR, slave=1)).registers
-            hr = self._check(self.client.read_holding_registers(iomap.OPENPLC_HR_QW_OFFSET, count=iomap.N_HR, slave=1)).registers
+        c = self.client
+        di = self._call(c.read_discrete_inputs, iomap.OPENPLC_DI_OFFSET, count=iomap.N_DI, slave=1).bits
+        co = self._call(c.read_coils, iomap.OPENPLC_COIL_OFFSET, count=iomap.N_CO, slave=1).bits
+        ir = self._call(c.read_input_registers, iomap.OPENPLC_IR_OFFSET, count=iomap.N_IR, slave=1).registers
+        hr = self._call(c.read_holding_registers, iomap.OPENPLC_HR_QW_OFFSET, count=iomap.N_HR, slave=1).registers
         out: dict[str, Any] = {}
         for s in iomap.DI:
             out[s.name] = bool(di[s.index])
