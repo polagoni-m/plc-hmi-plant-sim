@@ -1,0 +1,36 @@
+# OpenPLC Modbus master configuration (same format the OpenPLC web UI writes
+# for "Slave Devices"). The entrypoint fills in the @...@ fields.
+#
+# Remote I/O node = plant simulator. Mapping done by the OpenPLC runtime:
+#   discrete inputs 0..15  -> %IX100.0 .. %IX101.7
+#   coils           0..7   <- %QX100.0 .. %QX100.7
+#   input registers 0..3   -> %IW100 .. %IW103
+#   holding regs    0..1   <- %QW100 .. %QW101
+Num_Devices = "1"
+Polling_Period = "@POLL_MS@"
+Timeout = "@TIMEOUT_MS@"
+
+# ------------
+#   DEVICE 0
+# ------------
+device0.name = "plant_io"
+device0.slave_id = "1"
+device0.protocol = "TCP"
+device0.address = "@PLANT_IP@"
+device0.IP_Port = "@PLANT_PORT@"
+device0.RTU_Baud_Rate = "115200"
+device0.RTU_Parity = "None"
+device0.RTU_Data_Bits = "8"
+device0.RTU_Stop_Bits = "1"
+device0.RTU_TX_Pause = "0"
+
+device0.Discrete_Inputs_Start = "0"
+device0.Discrete_Inputs_Size = "16"
+device0.Coils_Start = "0"
+device0.Coils_Size = "8"
+device0.Input_Registers_Start = "0"
+device0.Input_Registers_Size = "4"
+device0.Holding_Registers_Read_Start = "0"
+device0.Holding_Registers_Read_Size = "0"
+device0.Holding_Registers_Start = "0"
+device0.Holding_Registers_Size = "2"
