@@ -122,7 +122,7 @@ stateDiagram-v2
     STOPPED --> PRESTART: start AND permissives
     PRESTART --> STARTING: horn 1 s
     STARTING --> PURGE: drive run feedback
-    PURGE --> FEED_READY: 4 s run-out, pusher home
+    PURGE --> FEED_READY: 4 s and 1.1 m belt travel, pusher home
     FEED_READY --> FEED_RELEASE: all photo-eyes clear
     FEED_READY --> STOPPED: cycle stop, 1 s run-out
     FEED_RELEASE --> TO_SCAN: PE_INFEED rising
@@ -147,7 +147,8 @@ product quality:
   reject.
 - **Stop discards tracking.** After any stop or trip, items left on the belt are not
   trusted. The next start runs a purge that sends everything reaching the pusher to
-  reject.
+  reject. The purge lasts at least 4 s **and** 1.1 m of belt travel (integrated from
+  the tachometer), so it also clears the belt at the lowest speed setpoint.
 - **No automatic restart.** Clearing a fault and pressing reset returns the cell to
   STOPPED. Motion needs a new start command and the 1 s warning horn.
 
@@ -186,7 +187,7 @@ Docker, and uploads `results/` as an artifact.
 
 ## Tests
 
-The last full run inside Docker was 73 passed, 0 failed:
+The last full run inside Docker was 75 passed, 0 failed (36 unit, 39 system):
 [results/pytest_docker.txt](results/pytest_docker.txt) and
 [results/junit.xml](results/junit.xml).
 
@@ -195,10 +196,10 @@ The last full run inside Docker was 73 passed, 0 failed:
 | `tests/unit/test_model.py` | 26 | plant physics: drive dynamics and droop, photo-eye delays and geometry, load cell and tacho scaling, feeder, pusher and chute, safety relay power cut, each fault mode, output watchdog |
 | `tests/unit/test_iomap.py` | 9 | Python I/O and tag maps against the ST `AT` declarations, trip mask and alarm bits |
 | `tests/unit/test_docs.py` | 1 | `docs/io_map.md` is up to date with the code |
-| `tests/system/test_sequence.py` | 6 | sorting by weight with the full step chain, prestart warning, cycle stop, immediate stop plus purge of unverified items, speed loop under load, counters |
+| `tests/system/test_sequence.py` | 7 | sorting by weight with the full step chain, prestart warning, cycle stop, immediate stop plus purge of unverified items, purge at the minimum speed, speed loop under load, counters |
 | `tests/system/test_interlocks.py` | 9 | start refused with guard open, no air, stop PB held, manual mode; mode change refused while running; guard opened while running; dead-man jog; manual feed and pusher interlocks |
 | `tests/system/test_estop.py` | 4 | E-stop while running (outputs off, hardwired power cut), reset needs release **and** reset with no restart, ack silences the horn but keeps the alarm, field push buttons |
-| `tests/system/test_faults.py` | 14 | jams (between eyes, on an eye), scan eye stuck off, exit eye stuck on (two cases), motor overload, missing drive feedback, load-cell dropout (fail-safe reject), tachometer dropout (loop opens to feed-forward), air loss, remote I/O freeze, pusher end switch, reject not confirmed, feeder empty; each checks the alarm, the safe state and recovery after reset |
+| `tests/system/test_faults.py` | 15 | jams (between eyes, on an eye), scan eye stuck off, exit eye stuck on (two cases), motor overload, missing drive feedback, load-cell dropout (fail-safe reject), tachometer dropout (loop opens to feed-forward; a start with a bad tach still purges and runs), air loss, remote I/O freeze, pusher end switch, reject not confirmed, feeder empty; each checks the alarm, the safe state and recovery after reset |
 | `tests/system/test_hmi.py` | 4 | HMI API: live tags, commands, per-alarm acknowledge, setpoint validation |
 
 ## Results
@@ -212,22 +213,32 @@ general-purpose OS, so these are not hard real-time numbers.
 |---|---|
 | PLC task interval (configured) | 10 ms |
 | Mean scan period (scan counter over 60 s) | 10.0013 ms |
-| Scan execution time, sampled p50 / p99 | 45 / 166 µs |
-| Scan execution time, max over all scans in the window | 1578 µs |
-| Task wake-up latency, sampled p50 / p99 | 35 / 198 µs |
-| Task wake-up latency, max over all scans in the window | 1511 µs |
-| Remote I/O round trip, plant input -> PLC -> plant output (n=500), p50 / p95 / p99 / max | 18.474 / 22.994 / 24.086 / 26.274 ms |
-| PE_DIVERT input -> pusher valve output (n=7), p50 / max | 24.936 / 35.474 ms |
-| E-stop status input -> drive run output off (n=20), p50 / max | 16.66 / 23.855 ms |
-| HMI command write -> consumed by the PLC (n=200), p50 / p99 | 4.907 / 5.522 ms |
-| Speed step 400 -> 700 mm/s: rise time 10–90 % | 0.896 s |
-| Speed step: overshoot / settling time (2 % band) | 0.0 % / 1.304 s |
-| Speed step: steady-state error | -0.59 mm/s |
+| Scan execution time, sampled p50 / p99 | 54 / 422 µs |
+| Scan execution time, max over all scans in the window | 8598 µs |
+| Task wake-up latency, sampled p50 / p99 | 32 / 2940 µs |
+| Task wake-up latency, max over all scans in the window | 20625 µs |
+| Remote I/O round trip, plant input -> PLC -> plant output (n=500), p50 / p95 / p99 / max | 20.405 / 29.145 / 35.159 / 55.548 ms |
+| PE_DIVERT input -> pusher valve output (n=8), p50 / max | 28.133 / 50.178 ms |
+| E-stop status input -> drive run output off (n=20), p50 / max | 17.2 / 24.262 ms |
+| HMI command write -> consumed by the PLC (n=200), p50 / p99 | 4.903 / 5.957 ms |
+| Speed step 400 -> 700 mm/s: rise time 10–90 % | 0.876 s |
+| Speed step: overshoot / settling time (2 % band) | 2.67 % / 1.321 s (see note) |
+| Speed step: steady-state error | 0.63 mm/s |
 | Throughput at 500 mm/s with single-item tracking | 20 items/min |
+
+This run was made while other heavy jobs (compilers, test suites) were running on the
+same machine, so the tails are wide. The medians repeat between runs; the tails do not.
+Over three runs on this program and the one before it, the scan-execution p50 was
+44–54 µs, the I/O round-trip p50 18.5–20.8 ms and the E-stop reaction p50 16.7–18.7 ms,
+while the max wake-up latency ranged from 1.5 ms (quiet host) to 20.6 ms (busy host).
+The speed step runs with product on the belt: the 2.67 % "overshoot" in this run is an
+item leaving the belt 3.7 s after the step (less load, less droop), not the step
+response itself, which reaches 700 mm/s without exceeding it before that; earlier runs
+measured 0 % and 0.33 %.
 
 The I/O round trip is dominated by the 10 ms Modbus polling of the remote I/O node. An
 input change waits up to one poll to be read, then up to one scan, then up to one poll
-to be written back. The scan itself takes well under 1 % of the 10 ms task interval.
+to be written back. The median scan execution takes about 0.5 % of the 10 ms task interval.
 
 | | |
 |---|---|
@@ -282,6 +293,13 @@ to be written back. The scan itself takes well under 1 % of the 10 ms task inter
   evidence.
 - **Modbus TCP has no security.** That is acceptable on an isolated cell network, but
   not on anything routed.
+- **The E-stop reset here is the PLC's alarm reset.** It can come from the field reset
+  button or the HMI. On a real machine the safety relay has its own manual reset at the
+  machine, and the PLC reset only re-arms the sequence after it.
+- **Timing comes from WSL2 and Docker on a shared desktop.** Medians repeat from run to
+  run, but the tails (p99, max) depend on what else the host is doing: on a busy
+  run the max wake-up latency was 20.6 ms against 1.5 ms on a quiet one. CI on GitHub runners
+  checks behaviour, not these numbers.
 - Single-item tracking limits throughput, see above.
 
 ## Next steps
@@ -309,4 +327,13 @@ docs/              I/O map, sequence and alarm model, HMI screenshots
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+The code in this repository (ST program, Python, tests, docs) is MIT, see
+[LICENSE](LICENSE).
+
+Third-party software, not included in this repository: `plc/Dockerfile` downloads
+[OpenPLC Runtime v3](https://github.com/thiagoralves/OpenPLC_v3) by Thiago Alves
+(GPL-3.0) at a pinned commit when the image is built, and builds it from source together
+with the [matiec](https://github.com/thiagoralves/OpenPLC_v3/tree/master/utils/matiec_src)
+IEC 61131-3 compiler (GPL-3.0) and its dependencies (libmodbus, OpenDNP3, snap7) through
+OpenPLC's own installer. The resulting `plc` Docker image therefore contains GPL-3.0
+software. If you redistribute that image, the GPL-3.0 terms apply to it.

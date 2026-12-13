@@ -1,20 +1,3 @@
- Container plc-hmi-plant-sim-plc-1 Running 
- Container plc-hmi-plant-sim-hmi-1 Recreate 
- Container plc-hmi-plant-sim-plant-1 Recreate 
- Container plc-hmi-plant-sim-hmi-1 Recreated 
- Container plc-hmi-plant-sim-plant-1 Recreated 
- Container plc-hmi-plant-sim-plant-1 Starting 
- Container plc-hmi-plant-sim-plant-1 Started 
- Container plc-hmi-plant-sim-plant-1 Waiting 
- Container plc-hmi-plant-sim-plant-1 Healthy 
- Container plc-hmi-plant-sim-plc-1 Waiting 
- Container plc-hmi-plant-sim-plc-1 Healthy 
- Container plc-hmi-plant-sim-hmi-1 Starting 
- Container plc-hmi-plant-sim-hmi-1 Started 
- Container plc-hmi-plant-sim-plc-1 Waiting 
- Container plc-hmi-plant-sim-plc-1 Healthy 
- Container plc-hmi-plant-sim-tests-run-1c9037026424 Creating 
- Container plc-hmi-plant-sim-tests-run-1c9037026424 Created 
 ============================= test session starts ==============================
 platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python3.12
 cachedir: .pytest_cache
@@ -22,7 +5,7 @@ rootdir: /app
 configfile: pyproject.toml
 testpaths: tests
 plugins: anyio-4.16.0
-collecting ... collected 73 items
+collecting ... collected 75 items
 
 tests/system/test_estop.py::test_estop_stops_cell_and_latches PASSED     [  1%]
 tests/system/test_estop.py::test_reset_needs_estop_released_and_no_auto_restart PASSED [  2%]
@@ -34,66 +17,68 @@ tests/system/test_faults.py::test_scan_eye_stuck_off PASSED              [  9%]
 tests/system/test_faults.py::test_exit_eye_stuck_on_while_waiting_for_product PASSED [ 10%]
 tests/system/test_faults.py::test_exit_eye_stuck_on_at_start_reads_as_jam PASSED [ 12%]
 tests/system/test_faults.py::test_motor_overload PASSED                  [ 13%]
-tests/system/test_faults.py::test_drive_feedback_missing PASSED          [ 15%]
+tests/system/test_faults.py::test_drive_feedback_missing PASSED          [ 14%]
 tests/system/test_faults.py::test_load_cell_dropout_rejects_everything PASSED [ 16%]
 tests/system/test_faults.py::test_tacho_dropout_opens_speed_loop PASSED  [ 17%]
-tests/system/test_faults.py::test_air_loss_while_running PASSED          [ 19%]
-tests/system/test_faults.py::test_remote_io_freeze PASSED                [ 20%]
-tests/system/test_faults.py::test_pusher_does_not_reach_end_position PASSED [ 21%]
-tests/system/test_faults.py::test_reject_not_confirmed PASSED            [ 23%]
-tests/system/test_faults.py::test_feeder_empty_warning PASSED            [ 24%]
+tests/system/test_faults.py::test_tacho_dropout_before_start_still_purges PASSED [ 18%]
+tests/system/test_faults.py::test_air_loss_while_running PASSED          [ 20%]
+tests/system/test_faults.py::test_remote_io_freeze PASSED                [ 21%]
+tests/system/test_faults.py::test_pusher_does_not_reach_end_position PASSED [ 22%]
+tests/system/test_faults.py::test_reject_not_confirmed PASSED            [ 24%]
+tests/system/test_faults.py::test_feeder_empty_warning PASSED            [ 25%]
 tests/system/test_hmi.py::test_hmi_shows_live_tags PASSED                [ 26%]
-tests/system/test_hmi.py::test_hmi_start_and_stop PASSED                 [ 27%]
-tests/system/test_hmi.py::test_hmi_alarm_journal_and_ack PASSED          [ 28%]
+tests/system/test_hmi.py::test_hmi_start_and_stop PASSED                 [ 28%]
+tests/system/test_hmi.py::test_hmi_alarm_journal_and_ack PASSED          [ 29%]
 tests/system/test_hmi.py::test_hmi_validates_setpoints PASSED            [ 30%]
-tests/system/test_interlocks.py::test_start_blocked_by_open_guard PASSED [ 31%]
-tests/system/test_interlocks.py::test_start_blocked_by_low_air PASSED    [ 32%]
+tests/system/test_interlocks.py::test_start_blocked_by_open_guard PASSED [ 32%]
+tests/system/test_interlocks.py::test_start_blocked_by_low_air PASSED    [ 33%]
 tests/system/test_interlocks.py::test_start_blocked_while_stop_button_held PASSED [ 34%]
-tests/system/test_interlocks.py::test_start_refused_in_manual_mode PASSED [ 35%]
-tests/system/test_interlocks.py::test_mode_change_refused_while_running PASSED [ 36%]
+tests/system/test_interlocks.py::test_start_refused_in_manual_mode PASSED [ 36%]
+tests/system/test_interlocks.py::test_mode_change_refused_while_running PASSED [ 37%]
 tests/system/test_interlocks.py::test_guard_opened_while_running_trips_line PASSED [ 38%]
-tests/system/test_interlocks.py::test_jog_only_in_manual_mode_with_dead_man PASSED [ 39%]
+tests/system/test_interlocks.py::test_jog_only_in_manual_mode_with_dead_man PASSED [ 40%]
 tests/system/test_interlocks.py::test_manual_feed_refused_when_infeed_occupied PASSED [ 41%]
 tests/system/test_interlocks.py::test_manual_pusher_needs_air PASSED     [ 42%]
-tests/system/test_sequence.py::test_sorts_items_by_weight PASSED         [ 43%]
+tests/system/test_sequence.py::test_sorts_items_by_weight PASSED         [ 44%]
 tests/system/test_sequence.py::test_prestart_warning_before_motion PASSED [ 45%]
 tests/system/test_sequence.py::test_cycle_stop_finishes_current_item PASSED [ 46%]
-tests/system/test_sequence.py::test_stop_is_immediate_and_restart_purges_unverified_items PASSED [ 47%]
-tests/system/test_sequence.py::test_speed_loop_tracks_setpoint_under_load PASSED [ 49%]
-tests/system/test_sequence.py::test_counters_reset PASSED                [ 50%]
-tests/unit/test_docs.py::test_io_map_doc_is_current PASSED               [ 52%]
-tests/unit/test_iomap.py::test_every_field_signal_is_declared_at_its_address PASSED [ 53%]
-tests/unit/test_iomap.py::test_no_undocumented_field_io_in_st PASSED     [ 54%]
-tests/unit/test_iomap.py::test_hmi_words_match PASSED                    [ 56%]
-tests/unit/test_iomap.py::test_bool_types PASSED                         [ 57%]
-tests/unit/test_iomap.py::test_trip_mask_matches_st PASSED               [ 58%]
-tests/unit/test_iomap.py::test_alarm_bits_match_st_comments PASSED       [ 60%]
-tests/unit/test_iomap.py::test_openplc_address_formula PASSED            [ 61%]
-tests/unit/test_iomap.py::test_analog_conversion_round_trip PASSED       [ 63%]
-tests/unit/test_iomap.py::test_decode_tag_block PASSED                   [ 64%]
-tests/unit/test_model.py::test_drive_reaches_speed_with_droop PASSED     [ 65%]
-tests/unit/test_model.py::test_load_increases_droop PASSED               [ 67%]
-tests/unit/test_model.py::test_speed_response_is_first_order PASSED      [ 68%]
-tests/unit/test_model.py::test_run_feedback_has_delay PASSED             [ 69%]
-tests/unit/test_model.py::test_estop_removes_drive_power_regardless_of_plc PASSED [ 71%]
-tests/unit/test_model.py::test_overload_trips_drive PASSED               [ 72%]
-tests/unit/test_model.py::test_broken_feedback_wire PASSED               [ 73%]
-tests/unit/test_model.py::test_item_travels_and_lands_in_accept_bin PASSED [ 75%]
-tests/unit/test_model.py::test_photo_eye_follows_item_with_delay PASSED  [ 76%]
+tests/system/test_sequence.py::test_stop_is_immediate_and_restart_purges_unverified_items PASSED [ 48%]
+tests/system/test_sequence.py::test_purge_reaches_pusher_at_minimum_speed PASSED [ 49%]
+tests/system/test_sequence.py::test_speed_loop_tracks_setpoint_under_load PASSED [ 50%]
+tests/system/test_sequence.py::test_counters_reset PASSED                [ 52%]
+tests/unit/test_docs.py::test_io_map_doc_is_current PASSED               [ 53%]
+tests/unit/test_iomap.py::test_every_field_signal_is_declared_at_its_address PASSED [ 54%]
+tests/unit/test_iomap.py::test_no_undocumented_field_io_in_st PASSED     [ 56%]
+tests/unit/test_iomap.py::test_hmi_words_match PASSED                    [ 57%]
+tests/unit/test_iomap.py::test_bool_types PASSED                         [ 58%]
+tests/unit/test_iomap.py::test_trip_mask_matches_st PASSED               [ 60%]
+tests/unit/test_iomap.py::test_alarm_bits_match_st_comments PASSED       [ 61%]
+tests/unit/test_iomap.py::test_openplc_address_formula PASSED            [ 62%]
+tests/unit/test_iomap.py::test_analog_conversion_round_trip PASSED       [ 64%]
+tests/unit/test_iomap.py::test_decode_tag_block PASSED                   [ 65%]
+tests/unit/test_model.py::test_drive_reaches_speed_with_droop PASSED     [ 66%]
+tests/unit/test_model.py::test_load_increases_droop PASSED               [ 68%]
+tests/unit/test_model.py::test_speed_response_is_first_order PASSED      [ 69%]
+tests/unit/test_model.py::test_run_feedback_has_delay PASSED             [ 70%]
+tests/unit/test_model.py::test_estop_removes_drive_power_regardless_of_plc PASSED [ 72%]
+tests/unit/test_model.py::test_overload_trips_drive PASSED               [ 73%]
+tests/unit/test_model.py::test_broken_feedback_wire PASSED               [ 74%]
+tests/unit/test_model.py::test_item_travels_and_lands_in_accept_bin PASSED [ 76%]
+tests/unit/test_model.py::test_photo_eye_follows_item_with_delay PASSED  [ 77%]
 tests/unit/test_model.py::test_photo_eye_blocked_time_matches_geometry PASSED [ 78%]
-tests/unit/test_model.py::test_load_cell_reads_item_weight_in_4_20ma PASSED [ 79%]
-tests/unit/test_model.py::test_empty_scale_reads_4ma PASSED              [ 80%]
+tests/unit/test_model.py::test_load_cell_reads_item_weight_in_4_20ma PASSED [ 80%]
+tests/unit/test_model.py::test_empty_scale_reads_4ma PASSED              [ 81%]
 tests/unit/test_model.py::test_tachometer_scaling PASSED                 [ 82%]
-tests/unit/test_model.py::test_feeder_one_item_per_rising_edge PASSED    [ 83%]
-tests/unit/test_model.py::test_feeder_exclusive_queue_runs_empty PASSED  [ 84%]
+tests/unit/test_model.py::test_feeder_one_item_per_rising_edge PASSED    [ 84%]
+tests/unit/test_model.py::test_feeder_exclusive_queue_runs_empty PASSED  [ 85%]
 tests/unit/test_model.py::test_pusher_stroke_and_reed_switches PASSED    [ 86%]
-tests/unit/test_model.py::test_pusher_rejects_item_and_chute_confirms PASSED [ 87%]
+tests/unit/test_model.py::test_pusher_rejects_item_and_chute_confirms PASSED [ 88%]
 tests/unit/test_model.py::test_pusher_needs_air_and_spring_returns PASSED [ 89%]
 tests/unit/test_model.py::test_estop_dumps_pusher_valve PASSED           [ 90%]
-tests/unit/test_model.py::test_jam_stops_item_and_queues_followers PASSED [ 91%]
+tests/unit/test_model.py::test_jam_stops_item_and_queues_followers PASSED [ 92%]
 tests/unit/test_model.py::test_stuck_sensor_overrides_physics PASSED     [ 93%]
 tests/unit/test_model.py::test_analog_dropout_reads_zero_current PASSED  [ 94%]
-tests/unit/test_model.py::test_comm_watchdog_clears_outputs PASSED       [ 95%]
+tests/unit/test_model.py::test_comm_watchdog_clears_outputs PASSED       [ 96%]
 tests/unit/test_model.py::test_io_freeze_stops_heartbeat_and_ignores_writes PASSED [ 97%]
 tests/unit/test_model.py::test_panel_maps_nc_contacts PASSED             [ 98%]
 tests/unit/test_model.py::test_delayed_bool PASSED                       [100%]
@@ -114,6 +99,7 @@ PASSED tests/system/test_faults.py::test_motor_overload
 PASSED tests/system/test_faults.py::test_drive_feedback_missing
 PASSED tests/system/test_faults.py::test_load_cell_dropout_rejects_everything
 PASSED tests/system/test_faults.py::test_tacho_dropout_opens_speed_loop
+PASSED tests/system/test_faults.py::test_tacho_dropout_before_start_still_purges
 PASSED tests/system/test_faults.py::test_air_loss_while_running
 PASSED tests/system/test_faults.py::test_remote_io_freeze
 PASSED tests/system/test_faults.py::test_pusher_does_not_reach_end_position
@@ -136,6 +122,7 @@ PASSED tests/system/test_sequence.py::test_sorts_items_by_weight
 PASSED tests/system/test_sequence.py::test_prestart_warning_before_motion
 PASSED tests/system/test_sequence.py::test_cycle_stop_finishes_current_item
 PASSED tests/system/test_sequence.py::test_stop_is_immediate_and_restart_purges_unverified_items
+PASSED tests/system/test_sequence.py::test_purge_reaches_pusher_at_minimum_speed
 PASSED tests/system/test_sequence.py::test_speed_loop_tracks_setpoint_under_load
 PASSED tests/system/test_sequence.py::test_counters_reset
 PASSED tests/unit/test_docs.py::test_io_map_doc_is_current
@@ -174,4 +161,4 @@ PASSED tests/unit/test_model.py::test_comm_watchdog_clears_outputs
 PASSED tests/unit/test_model.py::test_io_freeze_stops_heartbeat_and_ignores_writes
 PASSED tests/unit/test_model.py::test_panel_maps_nc_contacts
 PASSED tests/unit/test_model.py::test_delayed_bool
-======================== 73 passed in 345.95s (0:05:45) ========================
+======================== 75 passed in 369.52s (0:06:09) ========================
