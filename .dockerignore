@@ -4,4 +4,4 @@
 **/*.pyc
 .pytest_cache
 results
-docs
+docs/img

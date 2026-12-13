@@ -9,6 +9,8 @@ COPY pyproject.toml ./
 COPY cell/ cell/
 COPY tests/ tests/
 COPY bench/ bench/
+COPY tools/ tools/
+COPY docs/io_map.md docs/io_map.md
 # the ST source is read by the I/O map consistency test
 COPY plc/st/ plc/st/
 
