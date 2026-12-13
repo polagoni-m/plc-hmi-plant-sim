@@ -198,6 +198,11 @@ class QueueReq(BaseModel):
     exclusive: bool = False  # feeder runs empty after these items
 
 
+class AddItemReq(BaseModel):
+    weight_g: float
+    x: float | None = None
+
+
 class LoopbackReq(BaseModel):
     n: int = 200
     gap_ms_max: float = 20.0
@@ -292,6 +297,11 @@ def build_api(sim: PlantSim) -> FastAPI:
         m.weight_queue = list(req.weights)
         m.queue_only = req.exclusive
         return {"queue": m.weight_queue, "exclusive": m.queue_only}
+
+    @app.post("/items/add")
+    def items_add(req: AddItemReq) -> dict[str, Any]:
+        it = m.add_item(req.weight_g, req.x)
+        return {"id": it.id, "x": it.x}
 
     @app.post("/items/clear")
     def items_clear() -> dict[str, Any]:
