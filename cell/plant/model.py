@@ -22,7 +22,7 @@ What is modelled
   - remote I/O behaviour: heartbeat counter, outputs cleared when the
     master stops writing (communication watchdog)
   - injectable faults: stuck sensor, jam, motor overload, analog dropout,
-    air loss, remote I/O freeze, feeder empty
+    air loss, remote I/O freeze, feeder empty, broken drive feedback
 """
 
 from __future__ import annotations
@@ -100,6 +100,7 @@ class Faults:
     air_loss: bool = False
     io_freeze: bool = False  # remote I/O adapter hangs: heartbeat stops, outputs ignored
     feeder_empty: bool = False
+    run_fb_broken: bool = False  # drive run-feedback wire broken (feedback stays FALSE)
 
 
 @dataclass
@@ -129,6 +130,7 @@ class PlantModel:
         self.items: list[Item] = []
         self._next_id = 1
         self.weight_queue: list[float] = []
+        self.queue_only = False  # True: feeder is empty once weight_queue is used up
         self.accepted: list[Item] = []
         self.rejected: list[Item] = []
         self.speed = 0.0  # m/s
@@ -252,7 +254,8 @@ class PlantModel:
 
         # --- feeder: one item per rising edge of the release output
         rel = self.coil("feeder_release")
-        if rel and not self._feeder_prev and not self.faults.feeder_empty:
+        has_item = not self.faults.feeder_empty and not (self.queue_only and not self.weight_queue)
+        if rel and not self._feeder_prev and has_item:
             clear = all(it.x > p.x_feed + p.item_length + p.feeder_clearance for it in self.items)
             if clear:
                 self.add_item(self.next_weight())
@@ -315,7 +318,7 @@ class PlantModel:
             "pe_divert": self._pe["pe_divert"].out,
             "pe_exit": self._pe["pe_exit"].out,
             "pe_reject": self.chute_blocked(),
-            "m1_run_fb": self._run_fb.out,
+            "m1_run_fb": self._run_fb.out and not self.faults.run_fb_broken,
             "m1_ol_ok": not self.faults.overload,
             "div_extended": self.pusher_pos >= 0.98,
             "div_retracted": self.pusher_pos <= 0.02,
@@ -372,6 +375,8 @@ class PlantModel:
                 "air_loss": self.faults.air_loss,
                 "io_freeze": self.faults.io_freeze,
                 "feeder_empty": self.faults.feeder_empty,
+                "run_fb_broken": self.faults.run_fb_broken,
             },
+            "queue_only": self.queue_only,
             "weight_queue": list(self.weight_queue),
         }

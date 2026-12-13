@@ -190,10 +190,12 @@ class FaultReq(BaseModel):
     air_loss: bool | None = None
     io_freeze: bool | None = None
     feeder_empty: bool | None = None
+    run_fb_broken: bool | None = None
 
 
 class QueueReq(BaseModel):
     weights: list[float]
+    exclusive: bool = False  # feeder runs empty after these items
 
 
 class LoopbackReq(BaseModel):
@@ -266,6 +268,8 @@ def build_api(sim: PlantSim) -> FastAPI:
             f.io_freeze = bool(d["io_freeze"])
         if "feeder_empty" in d:
             f.feeder_empty = bool(d["feeder_empty"])
+        if "run_fb_broken" in d:
+            f.run_fb_broken = bool(d["run_fb_broken"])
         return m.snapshot()["faults"]
 
     @app.post("/faults/clear")
@@ -279,13 +283,15 @@ def build_api(sim: PlantSim) -> FastAPI:
         f.air_loss = False
         f.io_freeze = False
         f.feeder_empty = False
+        f.run_fb_broken = False
         m.items = [it for it in m.items if not it.jammed]
         return m.snapshot()["faults"]
 
     @app.post("/items/queue")
     def items_queue(req: QueueReq) -> dict[str, Any]:
         m.weight_queue = list(req.weights)
-        return {"queue": m.weight_queue}
+        m.queue_only = req.exclusive
+        return {"queue": m.weight_queue, "exclusive": m.queue_only}
 
     @app.post("/items/clear")
     def items_clear() -> dict[str, Any]:
