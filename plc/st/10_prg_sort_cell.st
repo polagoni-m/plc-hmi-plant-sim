@@ -18,8 +18,8 @@
    Program layout (one section per block, executed top to bottom each scan)
      1. input conditioning     analog scaling, edges, command decode
      2. alarms                 FB_Alarm instances, trip summary
-     3. interlocks             permissives for start / run / divert
-     4. mode handling          auto / manual
+     3. mode handling          auto / manual
+     4. interlocks             permissives for start / run / divert
      5. sequence               CASE step machine (auto mode)
      6. manual functions       jog, manual divert, feed one
      7. devices                drive, diverter, speed PID
@@ -108,6 +108,7 @@ PROGRAM PRG_SortCell
     T_JAM_BLOCKED  : TIME := T#1500ms;  (* a photo-eye blocked longer = jam    *)
     T_TRAVEL       : TIME := T#4s;      (* max travel time between photo-eyes *)
     T_PURGE        : TIME := T#4s;      (* belt run-out after a (re)start      *)
+    T_RUNOUT       : TIME := T#1s;      (* cycle stop: run-out after last item *)
     T_PRESTART     : TIME := T#1s;      (* start-up warning horn               *)
     T_FEED_PULSE   : TIME := T#300ms;
     T_FEED_WAIT    : TIME := T#3s;      (* no item at infeed after release     *)
@@ -279,9 +280,10 @@ PROGRAM PRG_SortCell
   IF tonJamExit.Q   THEN JamEvent := TRUE; H_JamZone := 4; END_IF;
 
   (* stuck-on photo-eye: with single-item tracking the belt downstream of
-     the infeed is known to be empty in step 30, so a blocked eye there is a
-     sensor fault (stuck-off eyes are caught by the sequence, see step 40/60) *)
-  tonPeStuck(IN := (SeqStep = 30) AND (I_PeScan OR I_PeDivert OR I_PeExit), PT := T#500ms);
+     the infeed is known to be empty in steps 30/32, so a blocked eye there is
+     a sensor fault (stuck-off eyes are caught by the sequence, see step 40/60) *)
+  tonPeStuck(IN := ((SeqStep = 30) OR (SeqStep = 32))
+                    AND (I_PeScan OR I_PeDivert OR I_PeExit), PT := T#500ms);
   IF tonPeStuck.Q THEN
     PeFaultEvent := TRUE;
     IF I_PeScan THEN H_PeFaultId := 2;
@@ -370,7 +372,20 @@ PROGRAM PRG_SortCell
   UnackTrip  := (AlmUnack AND TRIP_MASK) <> WORD#0;
 
   (* ======================================================================
-     3. INTERLOCKS (permissives)
+     3. MODE HANDLING - mode changes only while the cell is stopped
+     ====================================================================== *)
+  (* evaluated before the permissives so status words written in this scan
+     agree with each other *)
+  IF (SeqStep = 0) OR (SeqStep = 100) THEN
+    IF CmdAuto THEN
+      AutoMode := TRUE;
+    ELSIF CmdManual THEN
+      AutoMode := FALSE;
+    END_IF;
+  END_IF;
+
+  (* ======================================================================
+     4. INTERLOCKS (permissives)
      ====================================================================== *)
   (* conditions that must hold for the belt to run at all *)
   RunPermissive := I_EStopOk AND I_GuardClosed AND IoOk AND NOT TripActive;
@@ -392,17 +407,6 @@ PROGRAM PRG_SortCell
   Perm := F_SetBit(Perm, 6, AutoMode);
   Perm := F_SetBit(Perm, 7, I_PbStop);
   H_Permissive := Perm;
-
-  (* ======================================================================
-     4. MODE HANDLING - mode changes only while the cell is stopped
-     ====================================================================== *)
-  IF (SeqStep = 0) OR (SeqStep = 100) THEN
-    IF CmdAuto THEN
-      AutoMode := TRUE;
-    ELSIF CmdManual THEN
-      AutoMode := FALSE;
-    END_IF;
-  END_IF;
 
   (* ======================================================================
      5. SEQUENCE (auto mode)
@@ -464,7 +468,9 @@ PROGRAM PRG_SortCell
 
     20: (* PURGE - items left on the belt after a stop are unverified *)
       SeqRunReq := TRUE;
-      IF rtPeDivert.Q THEN
+      (* an item arriving at the pusher, or one already standing in front of
+         it when the purge starts, is pushed off *)
+      IF rtPeDivert.Q OR (I_PeDivert AND (tonStep.ET < T#100ms)) THEN
         PurgeDivert := TRUE;
       END_IF;
       IF divPusher.Extended THEN
@@ -478,7 +484,11 @@ PROGRAM PRG_SortCell
     30: (* FEED_READY *)
       SeqRunReq := TRUE;
       IF CycleStop THEN
-        SeqStep := 0;
+        (* run on until the last accepted item has dropped off the belt end
+           (0.1 m past PE_EXIT, 0.5 s at the minimum speed) *)
+        IF tonStep.ET >= T_RUNOUT THEN
+          SeqStep := 0;
+        END_IF;
       ELSIF (NOT I_PeInfeed) AND (NOT I_PeScan) AND (NOT I_PeDivert) AND (NOT I_PeExit) THEN
         ItemReject := FALSE;
         RejectSeen := FALSE;
