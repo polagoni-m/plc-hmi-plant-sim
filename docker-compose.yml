@@ -1,0 +1,95 @@
+# plant (remote I/O node) <-- Modbus TCP, polled by -- plc (OpenPLC runtime)
+# hmi --> plc (Modbus TCP, %MW tags)      tests / bench --> plc, plant API
+#
+#   docker compose up --build            # plant + PLC + HMI on http://localhost:8080
+#   docker compose run --rm tests        # full test suite (results/ is written)
+#   docker compose run --rm bench        # scan-cycle and latency measurements
+
+x-python: &python
+  build:
+    context: .
+    dockerfile: docker/python.Dockerfile
+  image: plc-hmi-plant-sim/python:dev
+
+services:
+  plant:
+    <<: *python
+    command: ["python", "-m", "cell.plant.server", "--modbus-port", "502", "--api-port", "8000"]
+    ports:
+      - "8001:8000"   # control API (field buttons, fault injection, state)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  plc:
+    build:
+      context: .
+      dockerfile: plc/Dockerfile
+    image: plc-hmi-plant-sim/plc:dev
+    environment:
+      PLANT_HOST: plant
+      PLANT_PORT: "502"
+      IO_POLL_MS: "10"
+      IO_TIMEOUT_MS: "200"
+    # let the runtime run its scan thread SCHED_FIFO and lock its memory,
+    # as it tries to do on a real Linux PLC
+    cap_add:
+      - SYS_NICE
+      - IPC_LOCK
+    ulimits:
+      rtprio: 99
+      memlock: -1
+    ports:
+      - "5020:502"    # Modbus TCP slave (HMI / SCADA side)
+    depends_on:
+      plant:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/502"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  hmi:
+    <<: *python
+    command: ["uvicorn", "cell.hmi.app:app", "--host", "0.0.0.0", "--port", "8080"]
+    environment:
+      PLC_HOST: plc
+      PLC_PORT: "502"
+      PLANT_API: http://plant:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      plc:
+        condition: service_healthy
+
+  tests:
+    <<: *python
+    profiles: ["test"]
+    command: ["pytest", "-v", "-rA", "--junitxml=results/junit.xml"]
+    environment:
+      PLC_HOST: plc
+      PLANT_API: http://plant:8000
+      HMI_URL: http://hmi:8080
+    volumes:
+      - ./results:/app/results
+    depends_on:
+      plc:
+        condition: service_healthy
+      hmi:
+        condition: service_started
+
+  bench:
+    <<: *python
+    profiles: ["test"]
+    command: ["python", "-m", "bench.measure", "--out", "results"]
+    environment:
+      PLC_HOST: plc
+      PLANT_API: http://plant:8000
+    volumes:
+      - ./results:/app/results
+    depends_on:
+      plc:
+        condition: service_healthy

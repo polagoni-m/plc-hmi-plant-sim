@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plc-hmi-plant-sim"
+version = "1.0.0"
+description = "Checkweigher conveyor cell: IEC 61131-3 ST on OpenPLC, Modbus TCP plant simulator, web HMI, tests"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "pymodbus==3.8.6",
+    "fastapi==0.168.0",
+    "uvicorn==0.56.0",
+    "httpx==0.29.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[tool.setuptools.packages.find]
+include = ["cell*"]
+
+[tool.setuptools.package-data]
+"cell.hmi" = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "system: needs the running docker compose stack (PLC + plant + HMI)",
+]
