@@ -541,7 +541,6 @@ PROGRAM PRG_SortCell
         ItemReject := aiWeight.Fault OR (WeightN = 0)
                       OR (ItemWeight < INT_TO_REAL(H_WeightMin))
                       OR (ItemWeight > INT_TO_REAL(H_WeightMax));
-        H_LastWeight := REAL_TO_INT(ItemWeight);
         SeqStep := 60;
       END_IF;
 
@@ -576,6 +575,8 @@ PROGRAM PRG_SortCell
       IF divPusher.Retracted AND RejectSeen THEN
         CountReject := TRUE;
         H_LastResult := 2;
+        H_LastWeight := REAL_TO_INT(ItemWeight);  (* weight and result of the
+                                                     last completed item *)
         SeqStep := 30;
       ELSIF tonStep.ET >= T_REJECT_CONF THEN
         RejectConfEvent := TRUE;
@@ -586,6 +587,7 @@ PROGRAM PRG_SortCell
       IF ftPeExit.Q THEN
         CountPass := TRUE;
         H_LastResult := 1;
+        H_LastWeight := REAL_TO_INT(ItemWeight);
         SeqStep := 30;
       ELSIF tonStep.ET >= T_TRAVEL THEN
         JamEvent := TRUE;
