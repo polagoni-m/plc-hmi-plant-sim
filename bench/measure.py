@@ -42,6 +42,8 @@ def pct(data: list[float], p: float) -> float:
 
 def stats(data: list[float]) -> dict[str, float]:
     d = [x for x in data if not math.isnan(x)]
+    if not d:
+        raise SystemExit("no samples recorded")
     return {
         "n": len(d),
         "mean": round(statistics.mean(d), 3),
@@ -67,10 +69,14 @@ class Rig:
         return r.json()
 
     def normalize(self) -> None:
-        self.post("/faults/clear")
-        self.post("/reset")
-        self.post("/panel", {"estop_pressed": False, "guard_open": False, "stop_pressed": False})
+        # stop before resetting the plant, a running line would feed a new item
         self.plc.command("stop")
+        self.post("/items/queue", {"weights": [], "exclusive": True})
+        self.post("/faults/clear")
+        self.post("/panel", {"estop_pressed": False, "guard_open": False, "stop_pressed": False})
+        time.sleep(0.1)
+        self.post("/reset")
+        self.post("/items/queue", {"weights": [], "exclusive": True})
         for _ in range(40):
             self.plc.command("reset")
             self.plc.command("ack_all")
@@ -339,12 +345,14 @@ def main() -> None:
     print("3/5 I/O loopback ...", flush=True)
     res["loopback"] = measure_loopback(rig, args.loopback_n, out)
     rig.plc.command("stop")
+    # plant-side probes recorded while sorting (a plant reset clears them)
+    ev = {"pe_divert_to_extend_ms": rig.plant.get("/bench/events").json()["pe_divert_to_extend_ms"]}
     print("4/5 HMI command latency ...", flush=True)
     res["hmi"] = measure_hmi(rig, args.hmi_n)
     print("5/5 E-stop reaction ...", flush=True)
     rig.normalize()
     measure_estop_reaction(rig, args.estop_n)
-    ev = rig.plant.get("/bench/events").json()
+    ev["estop_to_motor_off_ms"] = rig.plant.get("/bench/events").json()["estop_to_motor_off_ms"]
     res["events"] = {k: stats(v) for k, v in ev.items()}
     res["events_raw_ms"] = ev
     rig.normalize()
