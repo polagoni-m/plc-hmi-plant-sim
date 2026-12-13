@@ -435,8 +435,9 @@ PROGRAM PRG_SortCell
     CycleStop := TRUE;
   END_IF;
 
-  (* trips and stops override every running step *)
-  IF TripActive AND (SeqStep <> 0) AND (SeqStep <> 100) THEN
+  (* a trip puts every step, including STOPPED, into FAULTED; a stop
+     request returns any running step to STOPPED *)
+  IF TripActive AND (SeqStep <> 100) THEN
     SeqStep := 100;
   ELSIF StopReq AND (SeqStep <> 0) AND (SeqStep <> 100) THEN
     SeqStep := 0;
