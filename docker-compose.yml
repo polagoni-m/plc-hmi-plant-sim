@@ -71,6 +71,7 @@ services:
     command: ["pytest", "-v", "-rA", "--junitxml=results/junit.xml"]
     environment:
       PLC_HOST: plc
+      PLC_PORT: "502"
       PLANT_API: http://plant:8000
       HMI_URL: http://hmi:8080
     volumes:
@@ -87,6 +88,7 @@ services:
     command: ["python", "-m", "bench.measure", "--out", "results"]
     environment:
       PLC_HOST: plc
+      PLC_PORT: "502"
       PLANT_API: http://plant:8000
     volumes:
       - ./results:/app/results
