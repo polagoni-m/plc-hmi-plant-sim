@@ -38,6 +38,7 @@ def test_start_blocked_while_stop_button_held(cell):
     cell.wait(lambda t: not t["permissive"]["stop_released"], 1.0, "stop PB seen")
     _start_refused(cell, "stop PB held")
     cell.panel(stop_pressed=False)
+    cell.wait(lambda t: t["permissive"]["stop_released"], 1.0, "stop PB released")
     cell.start()
 
 
