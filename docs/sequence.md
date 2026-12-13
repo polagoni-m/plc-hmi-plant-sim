@@ -1,0 +1,86 @@
+# Sequence, modes and alarm handling
+
+## Step chain (`PRG_SortCell`, `CASE SeqStep OF`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> STOPPED
+    STOPPED --> PRESTART: start AND start permissives
+    PRESTART --> STARTING: horn 1 s
+    STARTING --> PURGE: drive run feedback
+    PURGE --> FEED_READY: 4 s run-out, pusher home
+    FEED_READY --> FEED_RELEASE: all photo-eyes clear
+    FEED_READY --> STOPPED: cycle stop pending
+    FEED_RELEASE --> TO_SCAN: PE_INFEED rising
+    FEED_RELEASE --> FEED_READY: no item in 3 s (NO_PRODUCT warning)
+    TO_SCAN --> WEIGH: PE_SCAN rising
+    WEIGH --> TO_DIVERT: PE_SCAN falling, item classified
+    TO_DIVERT --> DIVERT_EXTEND: PE_DIVERT rising, reject
+    TO_DIVERT --> TO_EXIT: PE_DIVERT rising, accept
+    DIVERT_EXTEND --> DIVERT_RETRACT: pusher extended
+    DIVERT_RETRACT --> FEED_READY: retracted AND chute confirmed
+    TO_EXIT --> FEED_READY: PE_EXIT falling
+    STOPPED --> FAULTED: trip alarm
+    PRESTART --> FAULTED: trip alarm
+    STARTING --> FAULTED: trip alarm
+    PURGE --> FAULTED: trip alarm
+    TO_SCAN --> FAULTED: trip alarm
+    TO_DIVERT --> FAULTED: trip alarm
+    TO_EXIT --> FAULTED: trip alarm
+    FAULTED --> STOPPED: reset with all causes cleared
+```
+
+Not drawn, to keep the diagram readable: every running step (5..80) also goes to
+`STOPPED` on a stop request (field stop PB or HMI stop), and to `FAULTED` on any
+trip alarm.
+
+| Step | Name | Outputs on | Leaves when | Supervision |
+|---|---|---|---|---|
+| 0 | STOPPED | - | start + permissives | |
+| 5 | PRESTART | horn | 1 s | |
+| 10 | STARTING | M1 run | run feedback | FB_Drive: no feedback in 1 s -> `M1_FEEDBACK` |
+| 20 | PURGE | M1 run, pusher on any item at PE_DIVERT | 4 s, pusher home | jam timers |
+| 30 | FEED_READY | M1 run | all eyes clear | an eye blocked > 0.5 s here = stuck sensor -> `PE_FAULT` |
+| 32 | FEED_RELEASE | M1 run, feeder pulse 0.3 s | PE_INFEED rising | 3 s -> `NO_PRODUCT` warning, retry |
+| 40 | TO_SCAN | M1 run | PE_SCAN rising | 4 s -> `JAM`; PE_DIVERT first -> `PE_FAULT` (scan eye) |
+| 50 | WEIGH | M1 run | PE_SCAN falling | load cell averaged after 50 ms settle |
+| 60 | TO_DIVERT | M1 run | PE_DIVERT rising | 4 s -> `JAM`; PE_EXIT first -> `PE_FAULT` (divert eye) |
+| 70 | DIVERT_EXTEND | M1 run, pusher | extended switch | FB_Diverter: 1 s -> `DIVERTER` |
+| 72 | DIVERT_RETRACT | M1 run | retracted AND chute sensor seen | 1.5 s -> `REJECT_NOT_CONFIRMED` |
+| 80 | TO_EXIT | M1 run | PE_EXIT falling | 4 s -> `JAM` |
+| 100 | FAULTED | lamps / horn only | trip alarms reset | |
+
+Independently of the step, any photo-eye blocked for more than 1.5 s while the belt
+runs raises `JAM` with the zone of that eye.
+
+## Stop types
+
+| Stop | Source | Behaviour |
+|---|---|---|
+| E-stop | field mushroom button | Hardwired: the safety relay removes drive and valve power. The PLC latches `ESTOP`, goes to FAULTED, needs E-stop released **and** reset, then a new start. |
+| Trip | any trip alarm | PLC drops all actuators, FAULTED, reset after the cause is gone. |
+| Stop | field stop PB (NC) or HMI | Immediate controlled stop, item tracking discarded. The next start purges the belt and sends unverified items to reject. |
+| Cycle stop | HMI | Finish the item in progress, then stop in FEED_READY. |
+
+## Modes
+
+- **Auto**: the step chain above.
+- **Manual** (only selectable while STOPPED or FAULTED): hold-to-run jog of the belt
+  (dead-man: the HMI refreshes the jog bit every 100 ms, the PLC keeps it alive for
+  300 ms with a TOF), pusher toggle, feed one item. All interlocks still apply.
+
+## Alarm model (`FB_Alarm`)
+
+```mermaid
+stateDiagram-v2
+    NORMAL --> UNACK_ACTIVE: condition (after on-delay)
+    UNACK_ACTIVE --> ACK_ACTIVE: acknowledge
+    UNACK_ACTIVE --> RTN_UNACK: condition clears (warning) / clears + reset (trip)
+    ACK_ACTIVE --> NORMAL: condition clears (warning) / clears + reset (trip)
+    RTN_UNACK --> NORMAL: acknowledge
+    RTN_UNACK --> UNACK_ACTIVE: condition returns
+```
+
+Acknowledge and reset are separate on purpose: acknowledge silences the horn and
+says "an operator has seen this"; reset is a deliberate action that re-arms the
+machine and only works once the cause is gone.
