@@ -5,7 +5,7 @@
 # Stage 2 concatenates the ST sources and compiles them exactly like the
 #         OpenPLC web UI does (scripts/compile_program.sh -> iec2c -> g++).
 # Stage 3 is a slim runtime image that only carries the PLC binary and the
-#         shared libraries it links against.
+#         six shared libraries it links against (libmodbus, snap7, OpenDNP3).
 #
 # Build context: the repository root (see docker-compose.yml).
 
@@ -46,7 +46,9 @@ RUN cat /tmp/st/*.st > /openplc/webserver/st_files/sort_cell.st \
  && test -x core/openplc \
  && mkdir -p /out/lib \
  && cp core/openplc /out/openplc \
- && ldd core/openplc | awk '/=> \/usr\/local\/lib/ {print $3}' | xargs -r -I{} cp -L {} /out/lib/ \
+ && ldd core/openplc | awk '/=> \/(usr\/local\/lib|lib)\/lib(modbus|snap7|asiodnp3|asiopal|opendnp3|openpal)/ {print $3}' \
+    | xargs -r -I{} cp -L {} /out/lib/ \
+ && test "$(ls /out/lib | wc -l)" -eq 6 \
  && cp core/VARIABLES.csv /out/VARIABLES.csv
 
 # ---------------------------------------------------------------- stage 3
