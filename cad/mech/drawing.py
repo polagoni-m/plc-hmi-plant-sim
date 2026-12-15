@@ -133,14 +133,16 @@ def bracket_sheet() -> "D.ezdxf.document.Drawing":
 
     D.text(msp, "FRONT VIEW", *F(L / 2, -30), 3.0, "BOTTOM_CENTER")
     bulge = TAN225
-    # outline, inside fillet left out (it is behind the Y=0 gusset)
+    # outline: the Y=0 gusset face is flush with the L profile, so the visible
+    # outline runs along the gusset hypotenuse; the inside corner behind it is hidden
     msp.add_lwpolyline(
-        [(*F(t + fr, t), 0), (*F(L - er, t), bulge), (*F(L, t - er), 0), (*F(L, er), bulge),
+        [(*F(t + g, t), 0), (*F(L - er, t), bulge), (*F(L, t - er), 0), (*F(L, er), bulge),
          (*F(L - er, 0), 0), (*F(er, 0), bulge), (*F(0, er), 0), (*F(0, H - er), bulge),
-         (*F(er, H), 0), (*F(t - er, H), bulge), (*F(t, H - er), 0), (*F(t, t + fr), 0)],
+         (*F(er, H), 0), (*F(t - er, H), bulge), (*F(t, H - er), 0), (*F(t, t + g), 0)],
         format="xyb", dxfattribs={"layer": "OUTLINE"})
-    D.line(msp, F(t, t + fr), F(t, t + g), "OUTLINE")
     D.line(msp, F(t + g, t), F(t, t + g), "OUTLINE")  # gusset hypotenuse
+    D.line(msp, F(t, t + fr), F(t, t + g), "HIDDEN")
+    D.line(msp, F(t + fr, t), F(t + g, t), "HIDDEN")
     arc(msp, F(t + fr, t + fr), fr, 180, 270, "HIDDEN")
     # sensor hole (hidden), slot walls (hidden)
     for z in (p.sensor_z - rs, p.sensor_z + rs):
@@ -289,8 +291,9 @@ def jig_sheet() -> "D.ezdxf.document.Drawing":
         return (TX + x, FZ + z)
 
     D.text(msp, "FRONT VIEW", *F(Lx / 2, -fh - 16), 3.0, "BOTTOM_CENTER")
-    D.rect(msp, *F(0, 0), *F(Lx, pt), "OUTLINE")
-    D.rect(msp, *F(0, -fh), *F(Lx, 0), "OUTLINE")
+    # plate and fence front faces are flush (Y = 0): one outline, the step behind is hidden
+    D.rect(msp, *F(0, -fh), *F(Lx, pt), "OUTLINE")
+    D.line(msp, F(0, 0), F(Lx, 0), "HIDDEN")
     for x in hx:
         for xx in (x - rg, x + rg):
             D.line(msp, F(xx, 0), F(xx, pt), "HIDDEN")
