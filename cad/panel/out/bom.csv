@@ -1,0 +1,49 @@
+pos,tag,qty,category,description,location,manufacturer_pn
+1,-U0,1,Enclosure,"Wall-mount steel enclosure with mounting backplate, IP54 or better, 600 x 600 x 250 mm",-,not selected
+2,-Q1,1,Disconnect,"Main disconnect switch, 2-pole, lockable, door-interlocked handle",rail 1,not selected
+3,-F1,1,Protection,"Miniature circuit breaker, 2-pole, power supply primary",rail 1,not selected
+4,-F2,1,Protection,"Branch protection for the VFD, type and rating per VFD manual",rail 1,not selected
+5,-KM1,1,Contactor,"Contactor, 24 VDC coil, 1 NO + 1 NC auxiliary (NC used for EDM)",rail 1,not selected
+6,-F20,1,Protection,"Thermal motor overload relay with 95-96 NC auxiliary, set to motor FLA",rail 1,not selected
+7,-G1,1,Power supply,"Power supply 24 VDC, DIN rail, sized from the 24 VDC load budget",rail 1,not selected
+8,-F10..-F14,5,Protection,24 VDC branch protection: fuse terminals or electronic circuit-breaker channels,rail 1,not selected
+9,-K1,1,Safety,"Safety relay, dual-channel E-stop input, monitored manual reset, 3 NO safety + 1 NC aux",rail 2,not selected
+10,-A7,1,Network,"Unmanaged Ethernet switch, 5 port, DIN rail",rail 2,not selected
+11,-U1,1,Drive,"VFD, 1~ in / 3~ out, run relay output, 0-10 V speed input, enable input",backplate,not selected
+12,-A1,1,Remote I/O,Modbus TCP Ethernet bus coupler for I/O modules,rail 3,not selected
+13,-A2,1,Remote I/O,"Digital input module, 16 ch, 24 VDC",rail 3,not selected
+14,-A3,1,Remote I/O,"Digital output module, 8 ch, 24 VDC, 0.5 A",rail 3,not selected
+15,-A4,1,Remote I/O,"Analog input module, 4 ch, 4-20 mA",rail 3,not selected
+16,-A5,1,Remote I/O,"Analog output module, 2 ch, 0-10 V",rail 3,not selected
+17,-A1E,1,Remote I/O,Bus end module / end cover for the I/O station,rail 3,not selected
+18,-X1,7,Terminals,"Feed-through and PE terminal blocks, 4 mm2 (AC supply and motor)",rail 4,not selected
+19,-X2,2,Terminals,Disconnect-link terminal (0 V) and PE terminal for the 0 V / PE bond,rail 4,not selected
+20,-X3,16,Terminals,"3-level sensor terminal blocks (signal / +24 V / 0 V), 1.5 mm2",rail 4,not selected
+21,-X4,8,Terminals,"2-level terminal blocks (output / 0 V), 1.5 mm2",rail 4,not selected
+22,-X5,4,Terminals,"3-level terminal blocks for 4-20 mA loops, with shield clamp",rail 4,not selected
+23,-X6,6,Terminals,"Feed-through terminal blocks for the safety circuit, marked",rail 4,not selected
+24,-X7,4,Terminals,"2-level terminal blocks, emitter supply (+24 V / 0 V)",rail 4,not selected
+25,-,6,Terminals,"End plates, end clamps and marker strips for the strips above",rail 4,not selected
+26,-,4,Mounting,"DIN rail 35 x 7.5 mm, cut to length",backplate,not selected
+27,-,1,Mounting,Slotted wire duct with covers (horizontal and vertical runs),backplate,not selected
+28,-,1,Mounting,PE bar and backplate / door bonding straps,backplate,not selected
+29,-,2,Mounting,"Cable glands and EMC shield clamps for -W2, -W30, -W31",enclosure,not selected
+30,-A10,1,Operator station,Operator station enclosure at the conveyor,field,not selected
+31,-S0,1,Operator station,"Emergency stop, mushroom head, 2 NC positive-opening, latching",field,not selected
+32,-S1,1,Operator station,"Push button green, 1 NO (start)",field,not selected
+33,-S2,1,Operator station,"Push button red, 1 NC (stop)",field,not selected
+34,-S3,1,Operator station,"Push button blue, 1 NO (PLC reset)",field,not selected
+35,-S4,1,Operator station,"Push button blue, illuminated, 1 NO (safety relay reset)",field,not selected
+36,-B1,1,Sensor,"Guard door interlock switch, NC contact closed when the guard is closed",field,not selected
+37,-B2,1,Sensor,"Pressure switch, adjustable, NO contact closed above setpoint",field,not selected
+38,-B10..-B13,4,Sensor,"Through-beam photoelectric sensor pair, M18 barrel, PNP NO, 24 VDC (emitter + receiver)",field,not selected
+39,-B14,1,Sensor,"Diffuse photoelectric sensor, M18, PNP, chute confirm",field,not selected
+40,"-B20, -B21",2,Sensor,"Cylinder reed / magnetic switch, PNP, M8",field,not selected
+41,-Y1,1,Pneumatics,"Solenoid valve 24 VDC, single solenoid, spring return (pusher)",field,not selected
+42,-Y2,1,Actuator,Feeder release solenoid 24 VDC,field,not selected
+43,-P1,1,Signalling,"Stack light, 3 segments (green / amber / red), 24 VDC",field,not selected
+44,-P2,1,Signalling,"Horn / buzzer, 24 VDC",field,not selected
+45,-A20,1,Weighing,"Single-point load cell with weight transmitter, 4-20 mA output",field,not selected
+46,-B31,1,Sensor,Belt speed sensor with 4-20 mA transmitter,field,not selected
+47,-M1,1,Motor,"Conveyor gear motor, 3~, size per conveyor calculation",field,not selected
+48,-BRK,8,Mounting,"Photo-eye bracket P9-MECH-001 (3D-print design, PETG), 4 eyes x emitter + receiver",field,not selected

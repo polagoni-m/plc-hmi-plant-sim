@@ -1,0 +1,21 @@
+cable,from,to,description,cores
+-W1,Site supply,-X1,"Incoming supply, 1~ AC, 3-core + PE as per site","L, N, PE"
+-W2,-X1,-M1,"Motor cable, VFD output, shielded 4-core","U, V, W, PE + shield"
+-W10,-X3 / -X6,-A10 operator station,"Control cable, 12-core, 18 AWG",12 numbered cores
+-W11,-X3,-B1 guard switch,"Control cable, 4-core",4
+-W12,-X3,-B2 pressure switch,"Control cable, 4-core",4
+-W13,-X3,-B10 PE infeed receiver,"Sensor cable, M12 A-coded, 4-core 0.34 mm2","BN, WH, BU, BK"
+-W14,-X3,-B11 PE scale receiver,"Sensor cable, M12 A-coded, 4-core 0.34 mm2","BN, WH, BU, BK"
+-W15,-X3,-B12 PE pusher receiver,"Sensor cable, M12 A-coded, 4-core 0.34 mm2","BN, WH, BU, BK"
+-W16,-X3,-B13 PE exit receiver,"Sensor cable, M12 A-coded, 4-core 0.34 mm2","BN, WH, BU, BK"
+-W17,-X3,-B14 chute sensor,"Sensor cable, M12 A-coded, 4-core 0.34 mm2","BN, WH, BU, BK"
+-W18,-X3,-B20 reed switch,"Sensor cable, M8 3-pin, 0.25 mm2","BN, BU, BK"
+-W19,-X3,-B21 reed switch,"Sensor cable, M8 3-pin, 0.25 mm2","BN, BU, BK"
+-W20,-X4,-Y1 pusher valve,"Valve connector cable, 3-core","1, 2, PE"
+-W21,-X4,-Y2 feeder release,"Valve connector cable, 3-core","1, 2, PE"
+-W22,-X4,-P1 stack light,"Control cable, 7-core",3 signal + 3 return + PE
+-W23,-X4,-P2 horn,"Control cable, 3-core","1, 2, PE"
+-W24,-X7,-B10E..-B13E emitters,"Sensor cables, M12, 4-core 0.34 mm2 (4 off)","BN, BU"
+-W30,-X5,-A20 weight transmitter,"Instrument cable, shielded, 2-pair","pair 1: supply, pair 2: signal"
+-W31,-X5,-B31 speed transmitter,"Instrument cable, shielded, 2-pair","pair 1: supply, pair 2: signal"
+-W40,-X0,PLC / HMI network,"Ethernet patch cable, Cat 6, shielded",RJ45

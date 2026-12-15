@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "errors": [],
+  "signals_in_iomap": 28,
+  "io_texts_on_drawings": 28,
+  "field_signals_on_terminals": 20,
+  "panel_internal_signals": 5,
+  "node_words_not_wired": 3,
+  "terminal_rows": 76,
+  "wires": 63,
+  "rail_fill_pct": {
+    "rail 1 (power)": 77.4,
+    "rail 2 (drive, safety)": 35.3,
+    "rail 3 (remote I/O)": 32.0,
+    "rail 4 (terminals)": 64.2
+  },
+  "layout_height_used_mm": 750.0
+}
