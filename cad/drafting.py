@@ -8,6 +8,7 @@ in AutoCAD, DraftSight, LibreCAD or QCAD; the PDF/SVG are for reading.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,6 +18,7 @@ import matplotlib
 matplotlib.use("Agg")
 matplotlib.rcParams["svg.fonttype"] = "none"  # keep SVG text as text (searchable, small)
 matplotlib.rcParams["svg.hashsalt"] = "plc-hmi-plant-sim"  # stable ids between runs
+matplotlib.rcParams["pdf.fonttype"] = 42  # embed TrueType subsets: real, selectable PDF text
 import matplotlib.pyplot as plt  # noqa: E402
 from ezdxf.addons.drawing import Frontend, RenderContext  # noqa: E402
 from ezdxf.addons.drawing.config import (  # noqa: E402
@@ -60,6 +62,10 @@ def new_doc() -> ezdxf.document.Drawing:
     doc = ezdxf.new("R2010", setup=True, units=4)  # 4 = millimetres
     doc.header["$MEASUREMENT"] = 1
     doc.header["$LTSCALE"] = 0.5
+    # ezdxf's standard set has no HIDDEN linetype; without it the HIDDEN layer
+    # falls back to a solid line. Dash 4, gap 2 (x LTSCALE 0.5 = 2 / 1 mm on paper).
+    if "HIDDEN" not in doc.linetypes:
+        doc.linetypes.add("HIDDEN", pattern=[6.0, 4.0, -2.0], description="Hidden __ __ __ __")
     for name, (color, lw, lt) in LAYERS.items():
         doc.layers.add(name, color=color, lineweight=lw, linetype=lt)
     return doc
@@ -156,7 +162,23 @@ def frame(msp, s: Sheet) -> None:
     for label, val in s.extra:
         rect(msp, x0, ey, x1, ey + 7, "TITLE")
         text(msp, f"{label}: {val}", x0 + 2, ey + 3.5, 2.2, "MIDDLE_LEFT", "TITLE")
+        if label == "PROJECTION" and "THIRD" in val.upper():
+            third_angle_symbol(msp, x1 - 24, ey + 3.5)
         ey += 7
+
+
+def third_angle_symbol(msp, x: float, y: float, d: float = 5.0) -> None:
+    """Third-angle projection symbol (ISO 5456-2 / ISO 128): truncated cone with the
+    large end on the left and its end view on the right, next to the small end.
+    x, y = left end of the centre line."""
+    r1, r2 = d / 2, d / 4
+    msp.add_lwpolyline([(x + 1, y - r1), (x + 1 + d, y - r2), (x + 1 + d, y + r2), (x + 1, y + r1)],
+                       close=True, dxfattribs={"layer": "OUTLINE"})
+    cx = x + 1 + d + 3 + r1
+    msp.add_circle((cx, y), r1, dxfattribs={"layer": "OUTLINE"})
+    msp.add_circle((cx, y), r2, dxfattribs={"layer": "OUTLINE"})
+    line(msp, (x, y), (cx + r1 + 1, y), "CENTER")
+    line(msp, (cx, y - r1 - 0.8), (cx, y + r1 + 0.8), "CENTER")
 
 
 def _config() -> Configuration:
@@ -169,13 +191,39 @@ def _config() -> Configuration:
     )
 
 
+# DejaVu Sans metrics (em fractions), to place TEXT entities as real PDF/SVG text
+_CAP, _DESC = 1493 / 2048, 483 / 2048
+_HALIGN = {0: "left", 1: "center", 2: "right"}
+
+
+def _native_text(ax, e) -> None:
+    """Draw a DXF TEXT entity as real text: DXF height = cap height, same anchor point."""
+    h = e.dxf.height
+    _, p, _ = e.get_placement()
+    up = {0: 0.0, 1: h * _DESC / _CAP, 2: -h / 2, 3: -h}[e.dxf.valign]  # anchor -> baseline
+    a = math.radians(e.dxf.rotation)
+    ax.text(p.x - up * math.sin(a), p.y + up * math.cos(a), e.plain_text(), family="DejaVu Sans",
+            fontsize=h / _CAP / 25.4 * 72, color="black", ha=_HALIGN.get(e.dxf.halign, "left"),
+            va="baseline", rotation=e.dxf.rotation, rotation_mode="anchor")
+
+
 def figure(doc) -> plt.Figure:
-    """Render the modelspace of an A3 sheet to a matplotlib figure at true paper size."""
+    """Render the modelspace of an A3 sheet to a matplotlib figure at true paper size.
+
+    Geometry and dimensions go through ezdxf's drawing add-on. TEXT entities are
+    drawn as real text with an embedded font subset instead of glyph outlines,
+    which keeps the PDF small and makes it searchable.
+    """
     W, H = A3
     fig = plt.figure(figsize=(W / 25.4, H / 25.4))
     ax = fig.add_axes((0, 0, 1, 1))
     ctx = RenderContext(doc)
-    Frontend(ctx, MatplotlibBackend(ax), config=_config()).draw_layout(doc.modelspace(), finalize=True)
+    # adjust_figure=False: ezdxf would otherwise resize the figure to matplotlib's
+    # default height (4.8 in), and the PDF page would no longer be A3
+    Frontend(ctx, MatplotlibBackend(ax, adjust_figure=False), config=_config()).draw_layout(
+        doc.modelspace(), finalize=True, filter_func=lambda e: e.dxftype() != "TEXT")
+    for e in doc.modelspace().query("TEXT"):
+        _native_text(ax, e)
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
     ax.set_aspect("equal")
