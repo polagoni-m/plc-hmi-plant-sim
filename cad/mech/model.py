@@ -68,7 +68,7 @@ def bracket(p: BracketParams = BRACKET) -> cq.Workplane:
             g = cq.Workplane("XZ").polyline(tri).close().extrude(p.gusset_t)
             gb = g.val().BoundingBox()
             body = body.union(g.translate((0, y0 - gb.ymin, 0)))
-        # The Y+ gusset is printed last, over air. A tetrahedron under it turns its flat
+        # The Y+ gusset prints last, over air. A tetrahedron under it turns its flat
         # underside into a 45 deg slope that starts at the inside corner (rev B).
         body = body.union(cq.Workplane().add(gusset_support(p)))
 

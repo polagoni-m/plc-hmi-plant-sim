@@ -9,7 +9,7 @@ conveyor side frame, and an upright in the YZ plane at X = 0..t that carries an
 M18 barrel photo-eye. Two slots in the base let the bracket slide along Y to
 trim the switching point.
 
-Print frame: the part is printed lying on its side, Y vertical (build
+Print frame: the part prints lying on its side, Y vertical (build
 direction), so the L profile lies in the layer plane and the bending stress at
 the inside corner runs along the extrusion roads, not across layer bonds.
 Every through-feature then has a horizontal axis, so holes get a teardrop
@@ -58,12 +58,12 @@ class JigParams:
     A single-point load cell is bolted at one end to the frame and at the other
     end to the weigh platform. The jig registers against the frame edge with a
     fence and guides a pilot drill for the two fixed-end holes, so the cell
-    sits square to the belt. Printed parts wear under a drill: this is a
+    sits square to the belt. FDM parts wear under a drill: this is a
     pilot / marking jig, the final hole is drilled without it.
 
     Frame: X along the frame edge, Y away from the edge, Z up. The plate lies
     on the frame top face, the fence hangs down along the frame's outer face.
-    It is printed upside down (plate top face on the bed, fence up), so the
+    It prints upside down (plate top face on the bed, fence up), so the
     guide holes are vertical and nothing overhangs.
     """
 
