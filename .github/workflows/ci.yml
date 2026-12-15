@@ -17,6 +17,28 @@ jobs:
       - name: Unit tests (plant model, I/O map vs ST source, docs)
         run: python -m pytest tests/unit -v
 
+  cad:
+    # design files: regenerate the sensor mounts and the panel drawing set headless,
+    # run the design check and the I/O-map vs panel consistency checker, then the tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt -r requirements-cad.txt
+      - name: Regenerate CAD outputs, design check and panel consistency check
+        run: python -m cad.build
+      - name: Panel checker and design check tests
+        run: python -m pytest tests/cad -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cad-outputs
+          path: |
+            cad/mech/out/
+            cad/panel/out/
+
   system:
     needs: unit
     runs-on: ubuntu-latest

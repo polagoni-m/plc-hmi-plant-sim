@@ -1,0 +1,3 @@
+# design files (cad/): CadQuery for the sensor mounts, ezdxf for the drawings
+cadquery==2.8.0
+ezdxf==1.4.5
