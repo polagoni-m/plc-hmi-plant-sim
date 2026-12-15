@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: OS libraries for the CadQuery (OCP / VTK) wheels
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libx11-6
       - run: pip install -r requirements.txt -r requirements-cad.txt
       - name: Regenerate CAD outputs, design check and panel consistency check
         run: python -m cad.build
