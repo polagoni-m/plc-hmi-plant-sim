@@ -181,7 +181,7 @@ def sheet_ac(ctx: Ctx):
         S.wire(msp, [(130, yy), (150, yy)])
         D.text(msp, nm, 131, yy + 0.5, 1.8, "BOTTOM_LEFT")
     D.text(msp, f"+24V {ctx.ref('+24V', 'use')}", 152, 185, 1.8, "MIDDLE_LEFT", "XREF")
-    D.text(msp, f"0V {ctx.ref('+24V', 'use')}", 152, 178, 1.8, "MIDDLE_LEFT", "XREF")
+    D.text(msp, f"0V {ctx.ref('+24V', 'use')}", 152, 178, 1.8, "MIDDLE_LEFT", "XREF")  # 0V bus starts on /3
     ctx.place("+24V", "source", "", 150)
     ctx.place("0V", "source", "", 150)
 
@@ -199,6 +199,8 @@ def sheet_ac(ctx: Ctx):
     ctx.place("-KM1", "main", "1-2, 3-4", x1)
     S.wire(msp, [(x1, 206), (x1, 200)])
     S.wire(msp, [(x2, 206), (x2, 200)])
+    S.wire_no(msp, "205", x1, 203, h=1.5)
+    S.wire_no(msp, "206", x2, 203, h=1.5)
     ctx.wire("205", "-F2:2", "-KM1:1", *C_AC)
     ctx.wire("206", "-F2:4", "-KM1:3", *C_N)
     S.wire(msp, [(x1, 188), (x1, 178)])
@@ -226,6 +228,8 @@ def sheet_ac(ctx: Ctx):
                            dxfattribs={"layer": "SYMBOL"})
         S.wire(msp, [(x, 130), (x, 119.1)])
         S.terminal(msp, x, 118, f"X1:{4 + i}" if i == 0 else f"{4 + i}")
+        S.wire_no(msp, f"2{10 + i}", x, 145, h=1.5)
+        S.wire_no(msp, f"2{13 + i}", x, 124.5, h=1.5)
         ctx.wire(f"2{10 + i}", f"-U1:{ph}", f"-F20:{2 * i + 1}", *C_AC)
         ctx.wire(f"2{13 + i}", f"-F20:{2 * i + 2}", f"-X1:{4 + i}", *C_AC)
         ctx.term("X1", str(4 + i), "-", f"-F20:{2 * i + 2}", f"-M1:{ph}", "-W2", f"2{13 + i}")
@@ -317,7 +321,8 @@ def sheet_dc(ctx: Ctx):
 # ====================================================================== 4 safety
 def sheet_safety(ctx: Ctx):
     doc, msp = page(ctx, 4)
-    yt, yb = 262.0, 70.0
+    # 0 V rail above the concept box, so no wire crosses the notes
+    yt, yb = 262.0, 144.0
     rail(ctx, msp, "24V5", yt, 22, 300)
     rail(ctx, msp, "0V", yb, 22, 300)
 
@@ -325,6 +330,7 @@ def sheet_safety(ctx: Ctx):
     x = 60.0
     S.dot(msp, x, yt)
     S.wire(msp, [(x, yt), (x, 252)])
+    S.wire_no(msp, "401", x, 254)
     S.contact(msp, x, 252, "NC", "-F20", ("95", "96"), ref=ctx.ref("-F20", "main"))
     ctx.place("-F20", "contact", "95-96", x)
     ctx.wire("401", "24V5", "-F20:95", *C_DC)
@@ -332,7 +338,9 @@ def sheet_safety(ctx: Ctx):
     S.dot(msp, x, 233)
     S.wire(msp, [(x, 233), (90, 233)])
     msp.add_lwpolyline([(90, 235), (93, 233), (90, 231)], close=True, dxfattribs={"layer": "WIRE"})
-    D.text(msp, f"I101.4 TO -A2 DI12 {ctx.ref('-A2', 'card')}", 95, 233, 1.8, "MIDDLE_LEFT", "XREF")
+    ol = next(p for p in P.IO if p.device == "-F20")
+    D.text(msp, f"{wire_of(ol)} TO {ol.card} DI{ol.channel} {ctx.ref(ol.plc_var, 'io')}", 95, 233, 1.8,
+           "MIDDLE_LEFT", "XREF")
     S.wire_no(msp, "402", x, 228)
     S.contact(msp, x, 226, "NO", "-K1", ("13", "14"), ref=ctx.ref("-K1", "main"))
     ctx.place("-K1", "contact", "13-14", x)
@@ -397,6 +405,7 @@ def sheet_safety(ctx: Ctx):
     S.wire(msp, [(xa, 226), (xa, 240), (xr, 240), (xr, 237.1)])
     S.terminal(msp, xr, 236, "X6:6")
     S.wire(msp, [(xr, 234.9), (xr, 230)])
+    S.wire_no(msp, "409", xr, 232.4, h=1.4)
     S.contact(msp, xr, 230, "NC", "-KM1", ("21", "22"), ref=ctx.ref("-KM1", "coil"), tag_side="right")
     ctx.place("-KM1", "contact", "21-22", xr)
     S.wire(msp, [(xr, 218), (xr, by1)])
@@ -622,7 +631,8 @@ def sheet_do(ctx: Ctx):
         D.text(msp, io_text(p), x + 1.5, cy0 - 3.0, 1.8, "MIDDLE_LEFT", "IO")
         D.text(msp, f"{p.device} {p.short}", x + 1.5, cy0 - 6.0, 1.6, "MIDDLE_LEFT")
         ctx.place(p.plc_var, "io", "", x)
-        S.wire_no(msp, w, x, 222)
+        # above the -K1 23-24 contact on the pusher valve channel, mid-wire elsewhere
+        S.wire_no(msp, w, x, 233 if p.device == "-Y1" else 222)
         if p.location == "panel":  # VFD run input
             S.wire(msp, [(x, cy0), (x, 205)])
             S.box(msp, x - 8, 190, x + 8, 205, "-U1", "DI1 RUN")
@@ -797,11 +807,11 @@ def sheet_terminals(ctx: Ctx):
 # ====================================================================== 11 wire list
 def sheet_wires(ctx: Ctx):
     doc, msp = page(ctx, 11)
-    cols = [("WIRE", 15), ("FROM", 36), ("TO", 38), ("COL", 11), ("SIZE", 23), ("SH", 6)]
+    cols = [("WIRE", 15), ("FROM", 36), ("TO", 38), ("COL", 11), ("SIZE", 27), ("SH", 6)]
     data = [[w["wire"], w["frm"], w["to"], w["colour"], w["size"], str(w["sheet"])] for w in ctx.wires]
     per = 62
     for k in range(0, len(data), per):
-        x = 12 + (k // per) * 132
+        x = 12 + (k // per) * 137
         if x > 300:
             raise ValueError(f"wire list does not fit on one sheet ({len(data)} rows)")
         S.table(msp, x, 284, cols, data[k:k + per], h=3.6, text_h=1.5)
@@ -855,7 +865,7 @@ def sheet_layout(ctx: Ctx):
             D.text(msp, it["tag"], cx, cy, 1.5, "MIDDLE_CENTER", rot=90)
     # dimensions (overall)
     from cad.mech.drawing import dim_lin
-    dim_lin(msp, T(0, -(eh - bh) / 2 - 22), T(-(ew - bw) / 2, 0), T(bw + (ew - bw) / 2, 0), text=f"{ew:g} ENCLOSURE")
+    dim_lin(msp, T(0, -(eh - bh) / 2 - 40), T(-(ew - bw) / 2, 0), T(bw + (ew - bw) / 2, 0), text=f"{ew:g} ENCLOSURE")
     dim_lin(msp, T(-(ew - bw) / 2 - 22, 0), T(0, -(eh - bh) / 2), T(0, bh + (eh - bh) / 2), angle=90,
             text=f"{eh:g} ENCLOSURE")
     dim_lin(msp, T(0, -(eh - bh) / 2 - 12), T(0, 0), T(bw, 0), text=f"{bw:g} BACKPLATE")
