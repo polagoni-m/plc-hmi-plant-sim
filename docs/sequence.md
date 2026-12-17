@@ -37,7 +37,7 @@ trip alarm.
 | Step | Name | Outputs on | Leaves when | Supervision |
 |---|---|---|---|---|
 | 0 | STOPPED | - | start + permissives | |
-| 5 | PRESTART | horn; ladder starts M2 | 1 s **and** M2 run feedback (`G_TkRunning`) | ladder: no M2 feedback in 1 s -> `TAKEAWAY` trip |
+| 5 | PRESTART | horn; ladder starts M2 | 1 s **and** M2 run feedback (`G_TkRunning`) | ladder: no M2 feedback in 1 s -> `TAKEAWAY` trip; take-away permissive lost for 200 ms -> `TAKEAWAY` trip |
 | 10 | STARTING | M1 run | run feedback | FB_Drive: no feedback in 1 s -> `M1_FEEDBACK` |
 | 20 | PURGE | M1 run, pusher on any item at PE_DIVERT | at least 4 s and 1.1 m of belt travel (tach), pusher home | jam timers |
 | 30 | FEED_READY | M1 run | all eyes clear | a downstream eye blocked > 0.5 s in step 30 or 32 = stuck sensor -> `PE_FAULT` |
@@ -64,7 +64,7 @@ globals declared in `plc/st/99_config.st`.
 |---|---|---|
 | Permissive | start permissive includes `G_TkReady` (permissive bit 8) | rung 1: E-stop chain, guard, M2 overload, bin in place, no latched fault -> `G_TkPerm`; rung 8: and bin not full -> `G_TkReady` |
 | Start-up (downstream first) | step 5 sets `G_LineRun`; leaves step 5 only when `G_TkRunning` | rung 3: start on the rising edge of `G_LineRun`, seal-in; rung 9: command and feedback -> `G_TkRunning` |
-| Running | M2 lost for 200 ms in steps 10..80 -> `TAKEAWAY` trip | rung 4: command without feedback 1 s -> fault (set coil); rung 5: overload -> fault |
+| Running | M2 lost for 200 ms in steps 10..80 (or the take-away permissive lost for 200 ms in step 5) -> `TAKEAWAY` trip | rung 4: command without feedback 1 s -> fault (set coil); rung 5: overload -> fault |
 | Bin full | `G_BinFull` -> cycle stop, `BIN_FULL` warning, start refused | rung 7: CTU counts chute-sensor pulses up to `%MW37`; reset when the bin is put back or from the HMI |
 | Shut-down (upstream first) | step 0: `G_LineRun` drops, the belt stops at once | rung 2: TOF keeps M2 running 3 s so the chute is carried empty |
 | Fault / reset | `TAKEAWAY` is a trip; reset sends `G_ResetReq` | rung 6: reset coil, only with the overload relay healthy; no automatic restart (seal-in broken) |

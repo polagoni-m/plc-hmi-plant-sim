@@ -359,10 +359,15 @@ PROGRAM PRG_SortCell
                 Ack := CmdAckAll OR F_GetBit(H_AckMask, 13), Reset := ResetReq);
   (* take-away: the ladder program latches its own faults (overload, no run
      feedback) and clears them on reset. M2 stopping while the belt runs, for
-     example because the bin was pulled out, is latched here. Both latches
-     clear on the reset scan, so the alarm is non-latching (like the drive
-     and diverter alarms) and still a trip. *)
-  tonTkLost(IN := (SeqStep >= 10) AND (SeqStep < 100) AND NOT G_TkRunning, PT := T#200ms);
+     example because the bin was pulled out, is latched here. The same
+     applies in PRESTART when the take-away permissive breaks before M2 has
+     proved running: the ladder only starts M2 on the rising edge of
+     G_LineRun, so without this the sequence would wait in step 5 with the
+     horn on. Both latches clear on the reset scan, so the alarm is
+     non-latching (like the drive and diverter alarms) and still a trip. *)
+  tonTkLost(IN := ((SeqStep >= 10) AND (SeqStep < 100) AND NOT G_TkRunning)
+                  OR ((SeqStep = 5) AND NOT G_TkPerm),
+            PT := T#200ms);
   IF tonTkLost.Q THEN
     TkLost := TRUE;
   ELSIF ResetReq THEN

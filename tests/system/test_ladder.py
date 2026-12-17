@@ -128,6 +128,26 @@ def test_seal_in_no_automatic_restart_after_bin_put_back(cell):
     assert cell.io()["m2_run"]
 
 
+def test_permissive_lost_during_prestart_trips(cell):
+    """Rung 1 + ST step 5: the bin pulled during the start-up horn must not leave
+    the sequence waiting in PRESTART (the seal-in only starts on the line-start
+    edge); it is a TAKEAWAY trip, and nothing restarts when the bin is put back."""
+    _m2_idle(cell)
+    cell.queue([500] * 3)
+    cell.cmd("start")
+    cell.wait(lambda t: t["step"] == 5, 1.0, "prestart")
+    cell.panel(bin_removed=True)
+    cell.wait(lambda t: t["step"] == 100, 1.0, "trip out of PRESTART")
+    assert "TAKEAWAY" in cell.alarms()
+    io = cell.io()
+    assert not io["m1_run"] and not io["m2_run"]
+    cell.panel(bin_removed=False)
+    cell.hold(lambda t: t["step"] == 100 and not cell.io()["m2_run"], 0.8, "no restart before reset")
+    cell.reset_until_clear()
+    cell.start(timeout=10.0)
+    assert cell.io()["m2_run"]
+
+
 # ------------------------------------------------ fault latch (rungs 4-6)
 def test_fail_to_start_latches_and_belt_never_moves(cell):
     """Rung 4 (TON 1 s) sets the fault; the ST sequence trips in PRESTART."""
