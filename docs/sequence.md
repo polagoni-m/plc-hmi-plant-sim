@@ -5,12 +5,12 @@
 ```mermaid
 stateDiagram-v2
     [*] --> STOPPED
-    STOPPED --> PRESTART: start AND start permissives
-    PRESTART --> STARTING: horn 1 s
+    STOPPED --> PRESTART: start AND start permissives (incl. take-away ready)
+    PRESTART --> STARTING: horn 1 s AND take-away M2 running
     STARTING --> PURGE: drive run feedback
     PURGE --> FEED_READY: 4 s and 1.1 m belt travel, pusher home
     FEED_READY --> FEED_RELEASE: all photo-eyes clear
-    FEED_READY --> STOPPED: cycle stop pending, 1 s run-out
+    FEED_READY --> STOPPED: cycle stop pending (HMI or bin full), 1 s run-out
     FEED_RELEASE --> TO_SCAN: PE_INFEED rising
     FEED_RELEASE --> FEED_READY: no item in 3 s (NO_PRODUCT warning)
     TO_SCAN --> WEIGH: PE_SCAN rising
@@ -37,7 +37,7 @@ trip alarm.
 | Step | Name | Outputs on | Leaves when | Supervision |
 |---|---|---|---|---|
 | 0 | STOPPED | - | start + permissives | |
-| 5 | PRESTART | horn | 1 s | |
+| 5 | PRESTART | horn; ladder starts M2 | 1 s **and** M2 run feedback (`G_TkRunning`) | ladder: no M2 feedback in 1 s -> `TAKEAWAY` trip |
 | 10 | STARTING | M1 run | run feedback | FB_Drive: no feedback in 1 s -> `M1_FEEDBACK` |
 | 20 | PURGE | M1 run, pusher on any item at PE_DIVERT | at least 4 s and 1.1 m of belt travel (tach), pusher home | jam timers |
 | 30 | FEED_READY | M1 run | all eyes clear | a downstream eye blocked > 0.5 s in step 30 or 32 = stuck sensor -> `PE_FAULT` |
@@ -53,14 +53,30 @@ trip alarm.
 Independently of the step, any photo-eye blocked for more than 1.5 s while the belt
 runs raises `JAM` with the zone of that eye.
 
+## Reject take-away M2 (ladder program `PRG_Takeaway`)
+
+The take-away conveyor under the reject chute and the reject bin are controlled by
+a separate Ladder Diagram program in the same task (`plc/ld/plc.xml`, rung list in
+`plc/ld/takeaway.py`). The ST sequence and the ladder program exchange only the
+globals declared in `plc/st/99_config.st`.
+
+| Phase | ST sequence (`PRG_SortCell`) | Ladder (`PRG_Takeaway`) |
+|---|---|---|
+| Permissive | start permissive includes `G_TkReady` (permissive bit 8) | rung 1: E-stop chain, guard, M2 overload, bin in place, no latched fault -> `G_TkPerm`; rung 8: and bin not full -> `G_TkReady` |
+| Start-up (downstream first) | step 5 sets `G_LineRun`; leaves step 5 only when `G_TkRunning` | rung 3: start on the rising edge of `G_LineRun`, seal-in; rung 9: command and feedback -> `G_TkRunning` |
+| Running | M2 lost for 200 ms in steps 10..80 -> `TAKEAWAY` trip | rung 4: command without feedback 1 s -> fault (set coil); rung 5: overload -> fault |
+| Bin full | `G_BinFull` -> cycle stop, `BIN_FULL` warning, start refused | rung 7: CTU counts chute-sensor pulses up to `%MW37`; reset when the bin is put back or from the HMI |
+| Shut-down (upstream first) | step 0: `G_LineRun` drops, the belt stops at once | rung 2: TOF keeps M2 running 3 s so the chute is carried empty |
+| Fault / reset | `TAKEAWAY` is a trip; reset sends `G_ResetReq` | rung 6: reset coil, only with the overload relay healthy; no automatic restart (seal-in broken) |
+
 ## Stop types
 
 | Stop | Source | Behaviour |
 |---|---|---|
-| E-stop | field mushroom button | Hardwired: the safety relay removes drive and valve power. The PLC latches `ESTOP`, goes to FAULTED, needs E-stop released **and** reset, then a new start. |
+| E-stop | field mushroom button | Hardwired: the safety relay removes drive, take-away M2 and valve power. The PLC latches `ESTOP`, goes to FAULTED, needs E-stop released **and** reset, then a new start. |
 | Trip | any trip alarm | PLC drops all actuators, FAULTED, reset after the cause is gone. |
 | Stop | field stop PB (NC) or HMI | Immediate controlled stop, item tracking discarded. The next start purges the belt and sends unverified items to reject. |
-| Cycle stop | HMI | Finish the item in progress, then run the belt 1 s more so the last accepted item drops off, and stop from FEED_READY. |
+| Cycle stop | HMI, or the reject bin full | Finish the item in progress, then run the belt 1 s more so the last accepted item drops off, and stop from FEED_READY. |
 
 ## Modes
 
