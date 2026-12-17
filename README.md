@@ -1,7 +1,8 @@
 # plc-hmi-plant-sim
 
 A checkweigher / reject conveyor cell controlled by an **IEC 61131-3 Structured Text**
-program on the **OpenPLC v3** soft-PLC runtime. The PLC talks **Modbus TCP** to a
+program and a **Ladder Diagram** program (reject take-away, see
+[Ladder logic + HMI](#ladder-logic--hmi)) on the **OpenPLC v3** soft-PLC runtime. The PLC talks **Modbus TCP** to a
 **simulated plant**, a Python remote-I/O node that models the belt, photo-eyes, load cell,
 pusher and drive, and can inject faults. A web **HMI** shows live tags and alarms, and a
 **pytest** suite drives the whole stack in Docker. It checks the sequence, every
@@ -23,7 +24,8 @@ pneumatic pusher removes rejects into a chute, whose sensor confirms the reject.
 Accepted items run off the end of the belt. A speed PI loop holds the belt speed
 against load-dependent drive droop.
 
-PLC program (`plc/st/`, about 1100 lines of ST, split into function blocks):
+PLC programs: `PRG_SortCell` (`plc/st/`, about 1200 lines of ST, split into function
+blocks) and `PRG_Takeaway` (`plc/ld/plc.xml`, 13 ladder rungs) in the same 10 ms task:
 
 | Feature | Where |
 |---|---|
@@ -38,13 +40,15 @@ PLC program (`plc/st/`, about 1100 lines of ST, split into function blocks):
 | PID (PI used) with tracking, anti-windup and derivative filter | `FB_PID`, belt speed loop |
 | Drive and diverter device FBs with feedback and stroke monitoring | `FB_Drive`, `FB_Diverter` |
 | Remote I/O heartbeat watchdog | `tonIoWd`, alarm `IO_COMM` |
+| Reject take-away M2 and reject bin in **ladder logic**: permissive chain, seal-in, TOF run-on, TON feedback monitor, set/reset fault latch, CTU bin counter, flasher | `PRG_Takeaway` (LD), [Ladder logic + HMI](#ladder-logic--hmi) |
+| Downstream-first start-up / upstream-first shut-down between the ST sequence and the ladder program | step 5, globals in `99_config.st` |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     subgraph plc["plc container: OpenPLC v3 runtime (headless)"]
-        st["PRG_SortCell<br/>ST compiled by matiec<br/>10 ms task"]
+        st["PRG_SortCell (ST)<br/>+ PRG_Takeaway (LD, via xml2st)<br/>compiled by matiec, 10 ms task"]
         mbm["Modbus TCP master<br/>polls every 10 ms"]
         mbs["Modbus TCP slave :502<br/>%MW HMI tags, %IX/%QX image"]
         st --- mbm
@@ -99,11 +103,16 @@ source.
 | `%IX101.4` | `I_M1OlOk` | DI 12 | Motor overload relay (NC, TRUE = healthy) |
 | `%IX101.5` | `I_DivExtended` | DI 13 | Pusher extended reed switch |
 | `%IX101.6` | `I_DivRetracted` | DI 14 | Pusher retracted reed switch |
+| `%IX101.7` | `I_M2RunFb` | DI 15 | Reject take-away M2 run feedback (contactor aux.) |
+| `%IX102.0` | `I_M2OlOk` | DI 16 | M2 overload relay (NC, TRUE = healthy) |
+| `%IX102.1` | `I_BinInPlace` | DI 17 | Reject bin in place |
 | `%QX100.0` | `Q_M1Run` | coil 0 | Conveyor drive run command |
 | `%QX100.1` | `Q_DivExtend` | coil 1 | Pusher solenoid valve |
 | `%QX100.2` | `Q_FeederRel` | coil 2 | Feeder release (one item per rising edge) |
 | `%QX100.3`–`.5` | `Q_LampGreen/Amber/Red` | coils 3–5 | Stack light |
 | `%QX100.6` | `Q_Horn` | coil 6 | Horn |
+| `%QX100.7` | `Q_M2Run` | coil 7 | Reject take-away M2 contactor |
+| `%QX101.0` | `Q_BinLamp` | coil 8 | Beacon at the reject bin |
 | `%IW100` | `I_WeightRaw` | IR 0 | Load cell 4–20 mA, in µA (0..2000 g) |
 | `%IW101` | `I_SpeedRaw` | IR 1 | Belt tachometer 4–20 mA, in µA (0..1000 mm/s) |
 | `%IW102` | `I_LoopIn` | IR 2 | Latency test word (the PLC echoes it) |
@@ -120,11 +129,11 @@ wire reads as the safe state.
 stateDiagram-v2
     [*] --> STOPPED
     STOPPED --> PRESTART: start AND permissives
-    PRESTART --> STARTING: horn 1 s
+    PRESTART --> STARTING: horn 1 s AND take-away M2 running
     STARTING --> PURGE: drive run feedback
     PURGE --> FEED_READY: 4 s and 1.1 m belt travel, pusher home
     FEED_READY --> FEED_RELEASE: all photo-eyes clear
-    FEED_READY --> STOPPED: cycle stop, 1 s run-out
+    FEED_READY --> STOPPED: cycle stop (HMI or bin full), 1 s run-out
     FEED_RELEASE --> TO_SCAN: PE_INFEED rising
     FEED_RELEASE --> FEED_READY: no item in 3 s (warning)
     TO_SCAN --> WEIGH: PE_SCAN rising
@@ -182,25 +191,28 @@ python -m pytest tests/system
 ```
 
 CI (`.github/workflows/ci.yml`) runs the unit tests, then builds both images on
-`ubuntu-latest`. It starts the stack, runs the full suite and a shorter benchmark inside
-Docker, and uploads `results/` as an artifact.
+`ubuntu-24.04` (the PLC image build converts and compiles the ladder program too, and
+the log shows the converted ST). It starts the stack, runs the full suite and a shorter
+benchmark inside Docker, and uploads `results/` as an artifact.
 
 ## Tests
 
-The last full run inside Docker was 75 passed, 0 failed (36 unit, 39 system):
+The last full run inside Docker was 98 passed, 0 failed (44 unit, 54 system):
 [results/pytest_docker.txt](results/pytest_docker.txt) and
 [results/junit.xml](results/junit.xml).
 
 | File | Tests | What it checks |
 |---|---|---|
-| `tests/unit/test_model.py` | 26 | plant physics: drive dynamics and droop, photo-eye delays and geometry, load cell and tacho scaling, feeder, pusher and chute, safety relay power cut, each fault mode, output watchdog |
-| `tests/unit/test_iomap.py` | 9 | Python I/O and tag maps against the ST `AT` declarations, trip mask and alarm bits |
+| `tests/unit/test_model.py` | 30 | plant physics: drive dynamics and droop, photo-eye delays and geometry, load cell and tacho scaling, feeder, pusher and chute, safety relay power cut, each fault mode, output watchdog, take-away M2 and reject bin |
+| `tests/unit/test_iomap.py` | 9 | Python I/O and tag maps against the `AT` declarations in the ST files and the ladder XML (no address declared twice), trip mask and alarm bits |
+| `tests/unit/test_ladder_source.py` | 4 | ladder XML is what the rung list generates; LD body with rails, contacts, coils, set/reset coils, edge contact, TON/TOF/CTU; every wire resolves; externals equal the configuration globals |
 | `tests/unit/test_docs.py` | 1 | `docs/io_map.md` is up to date with the code |
 | `tests/system/test_sequence.py` | 7 | sorting by weight with the full step chain, prestart warning, cycle stop, immediate stop plus purge of unverified items, purge at the minimum speed, speed loop under load, counters |
 | `tests/system/test_interlocks.py` | 9 | start refused with guard open, no air, stop PB held, manual mode; mode change refused while running; guard opened while running; dead-man jog; manual feed and pusher interlocks |
 | `tests/system/test_estop.py` | 4 | E-stop while running (outputs off, hardwired power cut), reset needs release **and** reset with no restart, ack silences the horn but keeps the alarm, field push buttons |
 | `tests/system/test_faults.py` | 15 | jams (between eyes, on an eye), scan eye stuck off, exit eye stuck on (two cases), motor overload, missing drive feedback, load-cell dropout (fail-safe reject), tachometer dropout (loop opens to feed-forward; a start with a bad tach still purges and runs), air loss, remote I/O freeze, pusher end switch, reject not confirmed, feeder empty; each checks the alarm, the safe state and recovery after reset |
 | `tests/system/test_hmi.py` | 4 | HMI API: live tags, commands, per-alarm acknowledge, setpoint validation |
+| `tests/system/test_ladder.py` | 15 | ladder program on the running PLC: start order M2 -> M2 feedback -> M1, TOF run-on, each take-away interlock blocks the start, E-stop drops M2, seal-in without automatic restart, fault latch needs reset, CTU bin full -> cycle stop, beacon, HMI start feedback and trend |
 
 ## Results
 
@@ -213,37 +225,109 @@ general-purpose OS, so these are not hard real-time numbers.
 |---|---|
 | PLC task interval (configured) | 10 ms |
 | Mean scan period (scan counter over 60 s) | 10.0013 ms |
-| Scan execution time, sampled p50 / p99 | 54 / 422 µs |
-| Scan execution time, max over all scans in the window | 8598 µs |
-| Task wake-up latency, sampled p50 / p99 | 32 / 2940 µs |
-| Task wake-up latency, max over all scans in the window | 20625 µs |
-| Remote I/O round trip, plant input -> PLC -> plant output (n=500), p50 / p95 / p99 / max | 20.405 / 29.145 / 35.159 / 55.548 ms |
-| PE_DIVERT input -> pusher valve output (n=8), p50 / max | 28.133 / 50.178 ms |
-| E-stop status input -> drive run output off (n=20), p50 / max | 17.2 / 24.262 ms |
-| HMI command write -> consumed by the PLC (n=200), p50 / p99 | 4.903 / 5.957 ms |
-| Speed step 400 -> 700 mm/s: rise time 10–90 % | 0.876 s |
-| Speed step: overshoot / settling time (2 % band) | 2.67 % / 1.321 s (see note) |
-| Speed step: steady-state error | 0.63 mm/s |
+| Scan execution time (ST + LD program), sampled p50 / p99 | 40 / 131 µs |
+| Scan execution time, max over all scans in the window | 396 µs |
+| Task wake-up latency, sampled p50 / p99 | 29 / 200 µs |
+| Task wake-up latency, max over all scans in the window | 2982 µs |
+| Remote I/O round trip, plant input -> PLC -> plant output (n=500), p50 / p95 / p99 / max | 18.011 / 22.767 / 23.946 / 31.751 ms |
+| PE_DIVERT input -> pusher valve output (n=5), p50 / max | 24.845 / 33.159 ms |
+| E-stop status input -> drive run output off (n=20), p50 / max | 17.839 / 23.532 ms |
+| HMI command write -> consumed by the PLC (n=200), p50 / p99 | 4.927 / 5.135 ms |
+| Speed step 400 -> 700 mm/s: rise time 10–90 % | 0.879 s |
+| Speed step: overshoot / settling time (2 % band) | 0.0 % / 1.277 s |
+| Speed step: steady-state error | -0.72 mm/s |
 | Throughput at 500 mm/s with single-item tracking | 20 items/min |
 
-This run was made while other heavy jobs (compilers, test suites) were running on the
-same machine, so the tails are wide. The medians repeat between runs; the tails do not.
-Over three runs on this program and the one before it, the scan-execution p50 was
-44–54 µs, the I/O round-trip p50 18.5–20.8 ms and the E-stop reaction p50 16.7–18.7 ms,
-while the max wake-up latency ranged from 1.5 ms (quiet host) to 20.6 ms (busy host).
-The speed step runs with product on the belt: the 2.67 % "overshoot" in this run is an
-item leaving the belt 3.7 s after the step (less load, less droop), not the step
-response itself, which reaches 700 mm/s without exceeding it before that; earlier runs
-measured 0 % and 0.33 %.
+This run was made on the current program (ST and ladder program, 18 discrete inputs
+and 9 coils polled) on a quiet host. The medians repeat between runs; the tails do not.
+Runs on the program before the ladder program gave a scan-execution p50 of 44–54 µs,
+an I/O round-trip p50 of 18.5–20.8 ms and an E-stop reaction p50 of 16.7–18.7 ms, while
+the max wake-up latency ranged from 1.5 ms (quiet host) to 20.6 ms (busy host), so the
+shorter tails above mostly reflect the quieter host. The speed step runs with product on
+the belt; an item leaving the belt during the step can show up as a small overshoot
+(earlier runs measured 0 %, 0.33 % and 2.67 %).
 
 The I/O round trip is dominated by the 10 ms Modbus polling of the remote I/O node. An
 input change waits up to one poll to be read, then up to one scan, then up to one poll
-to be written back. The median scan execution takes about 0.5 % of the 10 ms task interval.
+to be written back. The median scan execution takes about 0.4 % of the 10 ms task interval.
 
 | | |
 |---|---|
 | ![scan cycle](results/scan_cycle.png) | ![speed step](results/speed_step.png) |
 | ![I/O round trip](results/io_round_trip_hist.png) | ![E-stop on the HMI](docs/img/hmi_estop.png) |
+
+## Ladder logic + HMI
+
+Rejects fall through the chute onto a short take-away conveyor **M2** that carries them
+into a **reject bin**. M2 and the bin are controlled by `PRG_Takeaway`, an IEC 61131-3
+**Ladder Diagram** program that runs in the same 10 ms OpenPLC task as the ST program,
+after it.
+
+Tools and versions:
+
+| Step | Tool |
+|---|---|
+| Rungs | `plc/ld/takeaway.py` (rung list) + `tools/ladder.py` (grid layout); `tools/gen_ladder.py` writes **PLCopen XML** TC6 v2.01 with an `<LD>` body (`plc/ld/plc.xml`), the OpenPLC Editor's project format, with element positions and wire polylines |
+| LD -> ST | **xml2st** (Autonomy-Logic, the OpenPLC Editor's PLCopen XML -> ST generator), commit `a880b86e`, run in the PLC image build |
+| ST -> binary | **matiec** `iec2c` + g++ through OpenPLC's `compile_program.sh` |
+| Runtime | **OpenPLC Runtime v3**, commit `b5d41356`, headless in Docker |
+| Diagrams | `tools/render_ladder.py` draws the rungs from the XML (matplotlib) |
+| HMI | the project's own web HMI (FastAPI + JavaScript) over Modbus TCP |
+
+The rungs were written with the generator, not drawn in the OpenPLC Editor GUI, and the
+XML was not opened in the editor. The converted ST is printed in the CI log
+(`docker run --rm --entrypoint cat plc-hmi-plant-sim/plc:dev /opt/openplc/takeaway_ld.st`).
+
+![ladder rungs 1-7](docs/img/ladder_rungs_1-7.png)
+![ladder rungs 8-13](docs/img/ladder_rungs_8-13.png)
+
+| Rung | Function |
+|---|---|
+| 1 | Permissive chain: E-stop chain, guard closed, M2 overload relay healthy, bin in place, no latched fault -> `G_TkPerm` |
+| 2 | TOF 3 s run-on: M2 keeps running after the line stops, so the chute is carried empty |
+| 3 | Start/stop seal-in: start on the rising edge of the line demand, hold, drop at the end of the run-on or on a broken permissive; no automatic restart |
+| 4 | TON 1 s run-feedback monitor -> set coil `G_TkFault` (fail to start / lost feedback) |
+| 5 | Overload relay tripped -> set coil `G_TkFault` |
+| 6 | Reset -> reset coil `G_TkFault`, only with the overload relay healthy |
+| 7 | CTU bin counter: chute sensor pulses, PV = capacity `%MW37`, CV -> `%MW36`, Q -> bin full; reset when the bin is put back (rising edge) or by HMI reset counters |
+| 8 | Ready to the main sequence: permissive made and bin not full |
+| 9 | Running proven: command and run feedback |
+| 10–11 | Two-TON 1 Hz flasher |
+| 12 | Bin beacon: steady = full, flashing = take-away fault |
+| 13 | M2 contactor output |
+
+Sequence and interlocks with the ST program (details in [docs/sequence.md](docs/sequence.md)):
+
+- **Permissive chain**: "take-away ready" is start permissive bit 8. A start with a
+  missing permissive is refused, and the HMI start command reports which ones.
+- **Start-up downstream first**: PRESTART (horn 1 s) sets the line demand, the ladder
+  starts M2, and the belt only starts once M2's run feedback is back.
+- **Shut-down upstream first**: the belt stops, M2 runs on 3 s.
+- **Safe state on fault**: an M2 fault, or M2 lost while the belt runs (bin pulled),
+  is the `TAKEAWAY` trip: FAULTED, all outputs off, reset after the cause is gone, then
+  a new start. A full bin is the `BIN_FULL` warning and a cycle stop.
+- The two programs share only the globals in `plc/st/99_config.st`. Inputs both read
+  are located globals there, because matiec rejects two declarations of one address.
+
+Ladder I/O: `%IX101.7` M2 run feedback, `%IX102.0` M2 overload OK, `%IX102.1` bin in
+place, `%QX100.7` M2 contactor, `%QX101.0` bin beacon. It also reads the located
+globals `%IX100.2` E-stop status, `%IX100.4` guard and `%IX101.2` chute sensor. HMI
+words: `%MW35` take-away status bits, `%MW36` bin count, `%MW37` bin capacity (full map
+in [docs/io_map.md](docs/io_map.md)).
+
+The HMI got a take-away panel, a bin capacity setpoint, a 2-minute trend (speed
+setpoint, speed, drive reference, weight) and start feedback. The alarm list with
+per-alarm acknowledge shows the two new alarms.
+
+![HMI: start refused, reject take-away not ready](docs/img/hmi_takeaway_interlock.png)
+
+Test results: the 15 tests in `tests/system/test_ladder.py` and the 4 in
+`tests/unit/test_ladder_source.py` are part of the 98 passed in the last full Docker
+run (see [Tests](#tests)).
+
+Not done: no Rockwell (Studio 5000) or Siemens (TIA Portal) tools, no physical PLC, and
+the plant is simulated. FUXA, Ignition and ScadaBR were not used; the HMI is the
+project's own.
 
 ## Design decisions and trade-offs
 
@@ -301,6 +385,9 @@ to be written back. The median scan execution takes about 0.5 % of the 10 ms tas
   run the max wake-up latency was 20.6 ms against 1.5 ms on a quiet one. CI on GitHub runners
   checks behaviour, not these numbers.
 - Single-item tracking limits throughput, see above.
+- **The ladder program was authored as PLCopen XML through a script**, not drawn in
+  the OpenPLC Editor; it is compiled through xml2st and matiec but was not opened in
+  the editor GUI. No Rockwell or Siemens ladder tools were used.
 
 ## Next steps
 
@@ -313,12 +400,13 @@ to be written back. The median scan execution takes about 0.5 % of the 10 ms tas
 ## Repository layout
 
 ```
-plc/st/            ST source: utilities, FB_Alarm, FB_ScaleAI, FB_PID, device FBs, PRG_SortCell, task config
-plc/Dockerfile     builds OpenPLC v3 from source, compiles the ST program, slim runtime image
+plc/st/            ST source: utilities, FB_Alarm, FB_ScaleAI, FB_PID, device FBs, PRG_SortCell, globals and task config
+plc/ld/            ladder program PRG_Takeaway: rung list (takeaway.py) and PLCopen XML (plc.xml)
+plc/Dockerfile     builds OpenPLC v3 from source, converts the LD program (xml2st), compiles both programs, slim runtime image
 cell/plant/        plant model (physics + faults) and the Modbus TCP remote I/O server + control API
 cell/hmi/          FastAPI HMI backend and static page
 cell/              I/O map, HMI tag map, Modbus client used by the HMI, tests and bench
-tests/unit/        plant model, I/O map vs ST, docs
+tests/unit/        plant model, I/O map vs ST and LD, ladder XML, docs
 tests/system/      full-stack tests against the running containers
 bench/             measurement script
 results/           measured results (only numbers from here are quoted above)
@@ -336,4 +424,7 @@ Third-party software, not included in this repository: `plc/Dockerfile` download
 with the [matiec](https://github.com/thiagoralves/OpenPLC_v3/tree/master/utils/matiec_src)
 IEC 61131-3 compiler (GPL-3.0) and its dependencies (libmodbus, OpenDNP3, snap7) through
 OpenPLC's own installer. The resulting `plc` Docker image therefore contains GPL-3.0
-software. If you redistribute that image, the GPL-3.0 terms apply to it.
+software. If you redistribute that image, the GPL-3.0 terms apply to it. The build
+also downloads [xml2st](https://github.com/Autonomy-Logic/xml2st) (GPL-2.0, a Beremiz
+fork) at a pinned commit to convert the ladder program; it runs at build time only and
+is not copied into the runtime image.
