@@ -148,6 +148,18 @@ def test_permissive_lost_during_prestart_trips(cell):
     assert cell.io()["m2_run"]
 
 
+def test_seal_in_no_restart_after_short_permissive_dip(cell):
+    """Rung 3: the seal-in starts M2 only on the line-start edge. A bin pulled
+    and put back within 0.1 s while the line runs must not restart M2 (the line
+    demand is still on); the stop is a TAKEAWAY trip."""
+    cell.queue([500] * 5)
+    cell.start()
+    cell.panel(bin_removed=True)
+    cell.wait(lambda t: not cell.io()["m2_run"], 0.5, "M2 dropped")
+    cell.panel(bin_removed=False)
+    cell.hold(lambda t: not cell.io()["m2_run"], 1.0, "M2 must not restart by itself")
+    assert cell.tags()["step"] == 100 and "TAKEAWAY" in cell.alarms()
+
 # ------------------------------------------------ fault latch (rungs 4-6)
 def test_fail_to_start_latches_and_belt_never_moves(cell):
     """Rung 4 (TON 1 s) sets the fault; the ST sequence trips in PRESTART."""
