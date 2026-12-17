@@ -197,7 +197,7 @@ benchmark inside Docker, and uploads `results/` as an artifact.
 
 ## Tests
 
-The last full run inside Docker was 99 passed, 0 failed (44 unit, 55 system):
+The last full run inside Docker was 100 passed, 0 failed (44 unit, 56 system):
 [results/pytest_docker.txt](results/pytest_docker.txt) and
 [results/junit.xml](results/junit.xml).
 
@@ -212,7 +212,7 @@ The last full run inside Docker was 99 passed, 0 failed (44 unit, 55 system):
 | `tests/system/test_estop.py` | 4 | E-stop while running (outputs off, hardwired power cut), reset needs release **and** reset with no restart, ack silences the horn but keeps the alarm, field push buttons |
 | `tests/system/test_faults.py` | 15 | jams (between eyes, on an eye), scan eye stuck off, exit eye stuck on (two cases), motor overload, missing drive feedback, load-cell dropout (fail-safe reject), tachometer dropout (loop opens to feed-forward; a start with a bad tach still purges and runs), air loss, remote I/O freeze, pusher end switch, reject not confirmed, feeder empty; each checks the alarm, the safe state and recovery after reset |
 | `tests/system/test_hmi.py` | 4 | HMI API: live tags, commands, per-alarm acknowledge, setpoint validation |
-| `tests/system/test_ladder.py` | 16 | ladder program on the running PLC: start order M2 -> M2 feedback -> M1, TOF run-on, each take-away interlock blocks the start, E-stop drops M2, seal-in without automatic restart, take-away permissive lost during the start-up horn trips, fault latch needs reset, CTU bin full -> cycle stop, beacon, HMI start feedback and trend |
+| `tests/system/test_ladder.py` | 17 | ladder program on the running PLC: start order M2 -> M2 feedback -> M1, TOF run-on, each take-away interlock blocks the start, E-stop drops M2, seal-in without automatic restart (also after a permissive dip shorter than the 200 ms take-away monitor), take-away permissive lost during the start-up horn trips, fault latch needs reset, CTU bin full -> cycle stop, beacon, HMI start feedback and trend |
 
 ## Results
 
@@ -325,8 +325,8 @@ per-alarm acknowledge shows the two new alarms.
 
 ![HMI: start refused, reject take-away not ready](docs/img/hmi_takeaway_interlock.png)
 
-Test results: the 16 tests in `tests/system/test_ladder.py` and the 4 in
-`tests/unit/test_ladder_source.py` are part of the 99 passed in the last full Docker
+Test results: the 17 tests in `tests/system/test_ladder.py` and the 4 in
+`tests/unit/test_ladder_source.py` are part of the 100 passed in the last full Docker
 run (see [Tests](#tests)).
 
 Not done: no Rockwell (Studio 5000) or Siemens (TIA Portal) tools, no physical PLC, and
