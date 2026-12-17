@@ -89,11 +89,13 @@
       <label>Belt speed <input id="sp-speed" type="number" min="200" max="800" step="10"> mm/s</label>
       <label>Accept min <input id="sp-wmin" type="number" min="1" max="2000"> g</label>
       <label>Accept max <input id="sp-wmax" type="number" min="1" max="2000"> g</label>
+      <label>Bin capacity <input id="sp-bincap" type="number" min="1" max="500"> items</label>
       <button type="submit">APPLY</button>
       <button type="button" data-cmd="reset_counters">RESET COUNTERS</button>
     </form>
     <h3>Start permissives</h3>
     <ul id="perm" class="perm"></ul>
+    <div id="cmd-feedback" class="feedback"></div>
   </section>
 
   <section class="panel alarms">
@@ -104,6 +106,24 @@
     </table>
     <h3>Event journal</h3>
     <div id="journal" class="journal"></div>
+  </section>
+
+  <section class="panel trend">
+    <h2>Trend (last 2 min)</h2>
+    <canvas id="trend" width="760" height="190"></canvas>
+    <div class="legend">
+      <span class="l-sp">speed SP mm/s</span><span class="l-pv">speed PV mm/s</span>
+      <span class="l-ref">drive ref % x10</span><span class="l-w">weight g</span>
+    </div>
+  </section>
+
+  <section class="panel takeaway">
+    <h2>Reject take-away M2 <span class="ldtag">LADDER PRG_Takeaway</span></h2>
+    <div id="tk" class="tk"></div>
+    <div class="bin">
+      <div class="binbar"><div id="bin-fill"></div></div>
+      <span id="bin-text">-</span>
+    </div>
   </section>
 
   <section class="panel io">
@@ -128,6 +148,9 @@
       <button data-fault='{"analog_dropout": ["weight_ua"]}'>LOAD CELL DROPOUT</button>
       <button data-fault='{"air_loss": true}'>AIR LOSS</button>
       <button data-fault='{"io_freeze": true}'>I/O ADAPTER FREEZE</button>
+      <button data-fault='{"m2_overload": true}'>M2 OVERLOAD</button>
+      <button data-fault='{"m2_run_fb_broken": true}'>M2 FEEDBACK WIRE</button>
+      <button id="sim-bin">PULL REJECT BIN</button>
       <button id="sim-clear">CLEAR FAULTS</button>
     </div>
     <div id="sim-faults" class="simfaults"></div>
