@@ -1,6 +1,9 @@
-"""The Python I/O and tag maps must match the AT declarations in the ST program."""
+"""The Python I/O and tag maps must match the AT declarations in the PLC sources:
+the ST files (program and the located globals in 99_config.st) and the
+ladder program (PLCopen XML)."""
 
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -8,14 +11,32 @@ import pytest
 from cell import iomap, tags
 from cell.plcclient import decode
 
-ST_MAIN = Path(__file__).resolve().parents[2] / "plc" / "st" / "10_prg_sort_cell.st"
+ROOT = Path(__file__).resolve().parents[2]
+ST_MAIN = ROOT / "plc" / "st" / "10_prg_sort_cell.st"
+LD_XML = ROOT / "plc" / "ld" / "plc.xml"
 DECL = re.compile(r"^\s*(\w+)\s+AT\s+(%[A-Z]{2}[\d.]+)\s*:\s*(\w+)\s*;", re.MULTILINE)
+NS = {"p": "http://www.plcopen.org/xml/tc6_0201"}
+
+
+def located_in_ld() -> list[tuple[str, str, str]]:
+    """Located variables of the ladder POU (not the copy of the globals)."""
+    root = ET.parse(LD_XML).getroot()
+    out = []
+    for v in root.findall(".//p:pou/p:interface/p:localVars/p:variable[@address]", NS):
+        typ = v.find("p:type/*", NS).tag.split("}")[1]
+        out.append((v.get("name"), v.get("address"), typ))
+    return out
 
 
 @pytest.fixture(scope="module")
 def located():
-    src = ST_MAIN.read_text()
-    return {name: (addr, typ) for name, addr, typ in DECL.findall(src)}
+    decls = []
+    for f in sorted((ROOT / "plc" / "st").glob("*.st")):
+        decls += DECL.findall(f.read_text())
+    decls += located_in_ld()
+    addrs = [a for _, a, _ in decls]
+    assert len(addrs) == len(set(addrs)), "an address is declared twice (matiec rejects that)"
+    return {name: (addr, typ) for name, addr, typ in decls}
 
 
 def test_every_field_signal_is_declared_at_its_address(located):
@@ -59,6 +80,8 @@ def test_openplc_address_formula():
     assert iomap.BY_NAME["pb_start"].plc_address == "%IX100.0"
     assert iomap.BY_NAME["pe_divert"].plc_address == "%IX101.0"
     assert iomap.BY_NAME["horn"].plc_address == "%QX100.6"
+    assert iomap.BY_NAME["bin_in_place"].plc_address == "%IX102.1"
+    assert iomap.BY_NAME["bin_lamp"].plc_address == "%QX101.0"
     assert iomap.BY_NAME["io_heartbeat"].plc_address == "%IW103"
     assert iomap.BY_NAME["loop_out"].plc_address == "%QW101"
     assert tags.mw(tags.MW_STEP) == 1034
@@ -79,7 +102,12 @@ def test_decode_tag_block():
     regs[tags.MW_MODE] = 1
     regs[tags.MW_JAM_ZONE] = 3
     regs[tags.MW_SPEED_REF] = 5317
+    regs[tags.MW_TK_STATUS] = 0b10110
+    regs[tags.MW_BIN_COUNT] = 7
+    regs[tags.MW_BIN_CAP] = 40
     t = decode(regs)
+    assert t["takeaway"] == {"permissive": False, "ready": True, "running": True, "fault": False,
+                             "bin_full": True, "line_run": False, "bin_count": 7, "bin_capacity": 40}
     assert t["step_name"] == "DIVERT_EXTEND" and t["mode"] == "AUTO"
     states = {a["name"]: a["state"] for a in t["alarms"]}
     assert states == {"JAM": "ACTIVE_UNACK", "WEIGHT_SIGNAL": "RTN_UNACK"}
