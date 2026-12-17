@@ -7,19 +7,19 @@ on:
 
 jobs:
   unit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Unit tests (plant model, I/O map vs ST source, docs)
+      - name: Unit tests (plant model, I/O map vs ST and LD sources, ladder XML, docs)
         run: python -m pytest tests/unit -v
 
   system:
     needs: unit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +27,9 @@ jobs:
 
       # OpenPLC is built from source (matiec, libmodbus, OpenDNP3, snap7);
       # the GitHub Actions cache keeps that layer between runs.
-      - name: Build PLC image (OpenPLC v3 + ST program)
+      # the PLC image build also converts the ladder program (PLCopen XML)
+      # to ST with xml2st and compiles it with matiec next to the ST program
+      - name: Build PLC image (OpenPLC v3 + ST program + LD program)
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -36,6 +38,9 @@ jobs:
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Ladder program as compiled (xml2st output)
+        run: docker run --rm --entrypoint cat plc-hmi-plant-sim/plc:dev /opt/openplc/takeaway_ld.st
 
       - name: Build Python image (plant, HMI, tests)
         run: docker compose build plant
