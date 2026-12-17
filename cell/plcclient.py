@@ -100,6 +100,9 @@ class PlcClient:
     def set_speed_sp(self, mm_s: int) -> None:
         self.write_mw(tags.MW_SPEED_SP, int(mm_s))
 
+    def set_bin_capacity(self, items: int) -> None:
+        self.write_mw(tags.MW_BIN_CAP, int(items))
+
     def set_weight_window(self, lo_g: int, hi_g: int) -> None:
         self.write_mw(tags.MW_WEIGHT_MIN, int(lo_g))
         self.write_mw(tags.MW_WEIGHT_MAX, int(hi_g))
@@ -128,7 +131,7 @@ class PlcClient:
 
 
 def decode(regs: list[int]) -> dict[str, Any]:
-    """Turn the %MW0..%MW34 block into a readable dict."""
+    """Turn the %MW0..%MW37 block into a readable dict."""
     active = regs[tags.MW_ALM_ACTIVE]
     unack = regs[tags.MW_ALM_UNACK]
     alarms = []
@@ -163,6 +166,11 @@ def decode(regs: list[int]) -> dict[str, Any]:
         "weight_max_g": to_int16(regs[tags.MW_WEIGHT_MAX]),
         "jam_zone": tags.ZONES.get(regs[tags.MW_JAM_ZONE], "?"),
         "pe_fault_id": tags.ZONES.get(regs[tags.MW_PE_FAULT_ID], "?"),
+        "takeaway": {
+            **tags.bits(regs[tags.MW_TK_STATUS], tags.TK_STATUS_BITS),
+            "bin_count": to_int16(regs[tags.MW_BIN_COUNT]),
+            "bin_capacity": to_int16(regs[tags.MW_BIN_CAP]),
+        },
         "diag": {
             "scan_count": regs[tags.MW_SCAN_COUNT],
             "exec_last_us": regs[tags.MW_EXEC_LAST_US],

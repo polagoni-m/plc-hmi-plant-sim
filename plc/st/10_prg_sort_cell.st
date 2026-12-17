@@ -32,21 +32,28 @@
    Modbus master, so it appears at %IX100.0 / %QX100.0 / %IW100 / %QW100.
    HMI tags are %MW words served by the OpenPLC Modbus slave
    (holding register 1024 + n = %MWn). See docs/io_map.md.
+
+   Reject take-away
+   ----------------
+   The reject take-away conveyor M2 and the reject bin are controlled by
+   PRG_Takeaway, a ladder (LD) program in the same task (plc/ld/plc.xml).
+   Inputs both programs read and the signals they exchange are globals,
+   declared in 99_config.st (VAR_EXTERNAL here). This program starts M2
+   first and waits for its run feedback before the belt moves, includes
+   "take-away ready" in the start permissive, trips on a take-away fault
+   and cycle-stops when the bin is full.
    ========================================================================== *)
 PROGRAM PRG_SortCell
   VAR
     (* ------------------------------------------------ remote I/O: inputs *)
     I_PbStart      AT %IX100.0 : BOOL;  (* start push button, NO              *)
     I_PbStop       AT %IX100.1 : BOOL;  (* stop push button, NC (TRUE = released) *)
-    I_EStopOk      AT %IX100.2 : BOOL;  (* safety relay: E-stop chain healthy *)
     I_PbReset      AT %IX100.3 : BOOL;  (* reset push button, NO              *)
-    I_GuardClosed  AT %IX100.4 : BOOL;  (* guard door switch                  *)
     I_AirOk        AT %IX100.5 : BOOL;  (* air pressure switch                *)
     I_PeInfeed     AT %IX100.6 : BOOL;  (* photo-eyes: TRUE = beam blocked    *)
     I_PeScan       AT %IX100.7 : BOOL;
     I_PeDivert     AT %IX101.0 : BOOL;
     I_PeExit       AT %IX101.1 : BOOL;
-    I_PeReject     AT %IX101.2 : BOOL;  (* reject chute confirm               *)
     I_M1RunFb      AT %IX101.3 : BOOL;  (* drive running feedback            *)
     I_M1OlOk       AT %IX101.4 : BOOL;  (* overload relay NC, TRUE = healthy  *)
     I_DivExtended  AT %IX101.5 : BOOL;  (* pusher extended reed switch        *)
@@ -92,6 +99,7 @@ PROGRAM PRG_SortCell
     H_PeFaultId    AT %MW23 : INT;      (* 1 infeed, 2 scan, 3 divert, 4 exit *)
     H_LastResult   AT %MW24 : INT;      (* 0 none, 1 accepted, 2 rejected     *)
     H_Mode         AT %MW25 : INT;      (* 1 auto, 2 manual                   *)
+    H_TkStatus     AT %MW35 : WORD;     (* reject take-away status bits       *)
 
     (* ------------------------------------------------------ diagnostics *)
     H_ScanCount    AT %MW30 : UINT;     (* +1 per scan, wraps                 *)
@@ -101,6 +109,24 @@ PROGRAM PRG_SortCell
     H_LatMaxUs     AT %MW34 : UINT;     (* max since stats reset, us          *)
     S_CycleUs      AT %ML1028 : LINT;   (* OpenPLC special: cycle time, us    *)
     S_SleepLatUs   AT %ML1029 : LINT;   (* OpenPLC special: sleep latency, us *)
+  END_VAR
+
+  VAR_EXTERNAL
+    (* field inputs read by both programs (located globals, 99_config.st) *)
+    I_EStopOk      : BOOL;              (* %IX100.2 safety relay: E-stop chain healthy *)
+    I_GuardClosed  : BOOL;              (* %IX100.4 guard door switch          *)
+    I_PeReject     : BOOL;              (* %IX101.2 reject chute confirm       *)
+    H_BinCap       : INT;               (* %MW37 reject bin capacity, items    *)
+    (* to the ladder program PRG_Takeaway *)
+    G_LineRun      : BOOL;              (* sequence wants the line (steps 5..80) *)
+    G_ResetReq     : BOOL;              (* reset request, one scan            *)
+    G_ResetCnt     : BOOL;              (* HMI reset counters, one scan       *)
+    (* from the ladder program *)
+    G_TkPerm       : BOOL;              (* take-away permissive chain made    *)
+    G_TkReady      : BOOL;              (* permissive and bin not full        *)
+    G_TkRunning    : BOOL;              (* M2 commanded and running           *)
+    G_TkFault      : BOOL;              (* latched take-away fault            *)
+    G_BinFull      : BOOL;              (* reject bin full                    *)
   END_VAR
 
   VAR CONSTANT
@@ -117,7 +143,7 @@ PROGRAM PRG_SortCell
     T_REJECT_CONF  : TIME := T#1500ms;  (* reject chute must confirm           *)
     T_WEIGH_SETTLE : TIME := T#50ms;    (* ignore load cell right after entry  *)
     T_IO_WATCHDOG  : TIME := T#500ms;
-    TRIP_MASK      : WORD := 16#0F3F;   (* alarms that stop the cell           *)
+    TRIP_MASK      : WORD := 16#4F3F;   (* alarms that stop the cell           *)
     JOG_SPEED_PCT  : REAL := 30.0;
   END_VAR
 
@@ -152,6 +178,8 @@ PROGRAM PRG_SortCell
     almIoComm     : FB_Alarm;   (* bit 11 *)
     almSpeedDev   : FB_Alarm;   (* bit 12 *)
     almNoProduct  : FB_Alarm;   (* bit 13 *)
+    almTakeaway   : FB_Alarm;   (* bit 14 *)
+    almBinFull    : FB_Alarm;   (* bit 15 *)
     AlmActive, AlmUnack : WORD;
     TripActive, WarnActive, UnackTrip : BOOL;
 
@@ -162,6 +190,8 @@ PROGRAM PRG_SortCell
     tonJamDivert : TON;
     tonJamExit   : TON;
     tonPeStuck : TON;
+    tonTkLost  : TON;   (* take-away stopped while the line runs *)
+    TkLost     : BOOL;
 
     (* I/O watchdog *)
     HbPrev  : INT;
@@ -225,6 +255,7 @@ PROGRAM PRG_SortCell
     IF H_SpeedSp <= 0 THEN H_SpeedSp := 500; END_IF;
     IF H_WeightMin <= 0 THEN H_WeightMin := 450; END_IF;
     IF H_WeightMax <= 0 THEN H_WeightMax := 550; END_IF;
+    IF H_BinCap <= 0 THEN H_BinCap := 40; END_IF;
     FirstScan := FALSE;
   END_IF;
 
@@ -262,6 +293,9 @@ PROGRAM PRG_SortCell
   StartReq := rtStartPb.Q OR CmdStart;
   StopReq  := (NOT I_PbStop) OR CmdStop;
   ResetReq := rtResetPb.Q OR CmdReset;
+  G_ResetReq := ResetReq;
+  G_ResetCnt := CmdResetCnt;
+  IF H_BinCap < 1 THEN H_BinCap := 1; END_IF;
 
   (* remote I/O watchdog: the adapter heartbeat must change at least every
      T_IO_WATCHDOG, otherwise the input image is stale *)
@@ -323,6 +357,21 @@ PROGRAM PRG_SortCell
                 Ack := CmdAckAll OR F_GetBit(H_AckMask, 12), Reset := ResetReq);
   almNoProduct (Cond := NoProductEvent,     Latching := FALSE,
                 Ack := CmdAckAll OR F_GetBit(H_AckMask, 13), Reset := ResetReq);
+  (* take-away: the ladder program latches its own faults (overload, no run
+     feedback) and clears them on reset. M2 stopping while the belt runs, for
+     example because the bin was pulled out, is latched here. Both latches
+     clear on the reset scan, so the alarm is non-latching (like the drive
+     and diverter alarms) and still a trip. *)
+  tonTkLost(IN := (SeqStep >= 10) AND (SeqStep < 100) AND NOT G_TkRunning, PT := T#200ms);
+  IF tonTkLost.Q THEN
+    TkLost := TRUE;
+  ELSIF ResetReq THEN
+    TkLost := FALSE;
+  END_IF;
+  almTakeaway  (Cond := G_TkFault OR TkLost, Latching := FALSE,
+                Ack := CmdAckAll OR F_GetBit(H_AckMask, 14), Reset := ResetReq);
+  almBinFull   (Cond := G_BinFull,          Latching := FALSE,
+                Ack := CmdAckAll OR F_GetBit(H_AckMask, 15), Reset := ResetReq);
   H_AckMask := WORD#0;
 
   (* detection events are pulses, set either above or by the sequence in the
@@ -353,6 +402,8 @@ PROGRAM PRG_SortCell
   AlmActive := F_SetBit(AlmActive, 11, almIoComm.Active);
   AlmActive := F_SetBit(AlmActive, 12, almSpeedDev.Active);
   AlmActive := F_SetBit(AlmActive, 13, almNoProduct.Active);
+  AlmActive := F_SetBit(AlmActive, 14, almTakeaway.Active);
+  AlmActive := F_SetBit(AlmActive, 15, almBinFull.Active);
 
   AlmUnack := WORD#0;
   AlmUnack := F_SetBit(AlmUnack, 0,  almEStop.Unacked);
@@ -369,6 +420,8 @@ PROGRAM PRG_SortCell
   AlmUnack := F_SetBit(AlmUnack, 11, almIoComm.Unacked);
   AlmUnack := F_SetBit(AlmUnack, 12, almSpeedDev.Unacked);
   AlmUnack := F_SetBit(AlmUnack, 13, almNoProduct.Unacked);
+  AlmUnack := F_SetBit(AlmUnack, 14, almTakeaway.Unacked);
+  AlmUnack := F_SetBit(AlmUnack, 15, almBinFull.Unacked);
 
   TripActive := (AlmActive AND TRIP_MASK) <> WORD#0;
   WarnActive := (AlmActive AND NOT TRIP_MASK) <> WORD#0;
@@ -393,9 +446,10 @@ PROGRAM PRG_SortCell
   (* conditions that must hold for the belt to run at all *)
   RunPermissive := I_EStopOk AND I_GuardClosed AND IoOk AND NOT TripActive;
 
-  (* additional conditions for an auto start *)
+  (* additional conditions for an auto start; G_TkReady comes from the
+     ladder program: take-away permissive chain made and bin not full *)
   StartPermissive := RunPermissive AND AutoMode AND I_AirOk AND I_PbStop
-                     AND NOT drvM1.Faulted AND NOT divPusher.Fault;
+                     AND NOT drvM1.Faulted AND NOT divPusher.Fault AND G_TkReady;
 
   (* the pusher needs air and must not move with the E-stop chain open *)
   DivPermissive := I_AirOk AND I_EStopOk AND IoOk AND NOT TripActive;
@@ -409,6 +463,7 @@ PROGRAM PRG_SortCell
   Perm := F_SetBit(Perm, 5, IoOk);
   Perm := F_SetBit(Perm, 6, AutoMode);
   Perm := F_SetBit(Perm, 7, I_PbStop);
+  Perm := F_SetBit(Perm, 8, G_TkReady);
   H_Permissive := Perm;
 
   (* ======================================================================
@@ -441,6 +496,11 @@ PROGRAM PRG_SortCell
   IF CmdCycleStop AND (SeqStep > 0) AND (SeqStep < 100) THEN
     CycleStop := TRUE;
   END_IF;
+  (* a full reject bin ends the run with a cycle stop: the item on the belt
+     is finished, no new item is fed *)
+  IF G_BinFull AND (SeqStep > 0) AND (SeqStep < 100) THEN
+    CycleStop := TRUE;
+  END_IF;
 
   (* a trip puts every step, including STOPPED, into FAULTED; a stop
      request returns any running step to STOPPED *)
@@ -458,8 +518,12 @@ PROGRAM PRG_SortCell
         SeqStep := 5;
       END_IF;
 
-    5: (* PRESTART - warn people near the conveyor before it moves *)
-      IF tonStep.ET >= T_PRESTART THEN
+    5: (* PRESTART - warn people near the conveyor before it moves. The
+          ladder program starts the take-away M2 on G_LineRun; the belt may
+          only move once M2 runs (downstream before upstream). If M2 does
+          not prove running within 1 s the ladder latches a take-away fault
+          and the trip ends this step. *)
+      IF (tonStep.ET >= T_PRESTART) AND G_TkRunning THEN
         SeqStep := 10;
       END_IF;
 
@@ -620,6 +684,9 @@ PROGRAM PRG_SortCell
     SeqStep := 100;
   END_CASE;
 
+  (* line demand for the take-away (read by PRG_Takeaway in this scan) *)
+  G_LineRun := (SeqStep >= 5) AND (SeqStep < 100);
+
   (* ======================================================================
      6. MANUAL FUNCTIONS (manual mode, cell stopped)
      ====================================================================== *)
@@ -745,6 +812,15 @@ PROGRAM PRG_SortCell
   Status := F_SetBit(Status, 14, aiWeight.Fault);
   Status := F_SetBit(Status, 15, JogActive);
   H_Status := Status;
+
+  Status := WORD#0;
+  Status := F_SetBit(Status, 0, G_TkPerm);
+  Status := F_SetBit(Status, 1, G_TkReady);
+  Status := F_SetBit(Status, 2, G_TkRunning);
+  Status := F_SetBit(Status, 3, G_TkFault);
+  Status := F_SetBit(Status, 4, G_BinFull);
+  Status := F_SetBit(Status, 5, G_LineRun);
+  H_TkStatus := Status;
 
   (* scan diagnostics from the OpenPLC special registers. The runtime writes
      them after each cycle, so they describe the previous scan. *)

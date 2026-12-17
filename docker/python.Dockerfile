@@ -11,8 +11,9 @@ COPY tests/ tests/
 COPY bench/ bench/
 COPY tools/ tools/
 COPY docs/io_map.md docs/io_map.md
-# the ST source is read by the I/O map consistency test
+# the ST and LD sources are read by the I/O map and ladder consistency tests
 COPY plc/st/ plc/st/
+COPY plc/ld/ plc/ld/
 
 ENV PYTHONPATH=/app \
     PYTHONUNBUFFERED=1

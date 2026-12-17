@@ -1,8 +1,8 @@
 """HMI tag map of the PLC program (OpenPLC Modbus slave side).
 
 OpenPLC exposes %MWn as holding register 1024 + n. These definitions must
-match the AT %MW declarations in plc/st/10_prg_sort_cell.st (checked by
-tests/unit/test_iomap.py).
+match the AT %MW declarations in the PLC sources (plc/st/*.st and the ladder
+program plc/ld/plc.xml), checked by tests/unit/test_iomap.py.
 """
 
 from __future__ import annotations
@@ -45,8 +45,11 @@ MW_EXEC_LAST_US = 31
 MW_EXEC_MAX_US = 32
 MW_LAT_LAST_US = 33
 MW_LAT_MAX_US = 34
+MW_TK_STATUS = 35  # reject take-away status bits (ST packs them)
+MW_BIN_COUNT = 36  # rejects in the bin (ladder program, CTU.CV)
+MW_BIN_CAP = 37  # reject bin capacity setpoint (ladder program, CTU.PV)
 
-MW_BLOCK_LEN = 35  # %MW0..%MW34 are read in one request
+MW_BLOCK_LEN = 38  # %MW0..%MW37 are read in one request
 
 # (word, ST variable) pairs, checked against the ST source
 MW_VARS = {
@@ -77,6 +80,9 @@ MW_VARS = {
     MW_EXEC_MAX_US: "H_ExecMaxUs",
     MW_LAT_LAST_US: "H_LatLastUs",
     MW_LAT_MAX_US: "H_LatMaxUs",
+    MW_TK_STATUS: "H_TkStatus",
+    MW_BIN_COUNT: "H_BinCount",
+    MW_BIN_CAP: "H_BinCap",
 }
 
 # ------------------------------------------------------- command bits (%MW0)
@@ -126,6 +132,17 @@ PERMISSIVE_BITS = {
     "io_ok": 5,
     "auto_mode": 6,
     "stop_released": 7,
+    "takeaway_ready": 8,
+}
+
+# ------------------------------------- reject take-away status bits (%MW35)
+TK_STATUS_BITS = {
+    "permissive": 0,  # E-stop, guard, M2 overload, bin in place, no fault
+    "ready": 1,  # permissive and bin not full
+    "running": 2,  # M2 commanded and run feedback present
+    "fault": 3,  # latched in the ladder program
+    "bin_full": 4,
+    "line_run": 5,  # main sequence demands the line (steps 5..80)
 }
 
 
@@ -153,6 +170,8 @@ ALARMS = [
     AlarmDef(11, "IO_COMM", "Remote I/O communication lost", True),
     AlarmDef(12, "SPEED_DEVIATION", "Belt speed deviation", False),
     AlarmDef(13, "NO_PRODUCT", "Feeder empty - no item at infeed", False),
+    AlarmDef(14, "TAKEAWAY", "Reject take-away M2 fault (overload / no run feedback / stopped)", True),
+    AlarmDef(15, "BIN_FULL", "Reject bin full - cycle stop, empty the bin", False),
 ]
 ALARM_BY_NAME = {a.name: a for a in ALARMS}
 TRIP_MASK = sum(1 << a.bit for a in ALARMS if a.trip)  # must equal TRIP_MASK in ST
