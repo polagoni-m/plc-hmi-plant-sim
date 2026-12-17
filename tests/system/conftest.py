@@ -146,6 +146,9 @@ class Cell:
         time.sleep(0.1)
         self.post("/reset")
         self.queue([], exclusive=True)
+        # an empty reject bin (counter reset) so BIN_FULL from a test is gone
+        self.plc.set_bin_capacity(40)
+        self.cmd("reset_counters")
         deadline = time.monotonic() + 10.0
         while True:
             self.reset_and_ack()
@@ -196,7 +199,7 @@ def cell(plc, plant) -> Cell:
     # leave the line stopped and healthy for the next test
     try:
         c.clear_faults()
-        c.panel(estop_pressed=False, guard_open=False, stop_pressed=False)
+        c.panel(estop_pressed=False, guard_open=False, stop_pressed=False, bin_removed=False)
         c.cmd("stop")
     except Exception:  # noqa: BLE001
         pass

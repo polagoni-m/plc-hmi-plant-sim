@@ -77,6 +77,8 @@ class Rig:
         time.sleep(0.1)
         self.post("/reset")
         self.post("/items/queue", {"weights": [], "exclusive": True})
+        self.plc.set_bin_capacity(500)  # large reject bin: a full bin would cycle-stop the line
+        self.plc.command("reset_counters")
         for _ in range(40):
             self.plc.command("reset")
             self.plc.command("ack_all")
