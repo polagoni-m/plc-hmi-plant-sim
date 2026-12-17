@@ -5,7 +5,7 @@ rootdir: /app
 configfile: pyproject.toml
 testpaths: tests
 plugins: anyio-4.16.0
-collecting ... collected 98 items
+collecting ... collected 99 items
 
 tests/system/test_estop.py::test_estop_stops_cell_and_latches PASSED     [  1%]
 tests/system/test_estop.py::test_reset_needs_estop_released_and_no_auto_restart PASSED [  2%]
@@ -48,13 +48,14 @@ tests/system/test_ladder.py::test_each_takeaway_interlock_blocks_start[estop] PA
 tests/system/test_ladder.py::test_each_takeaway_interlock_blocks_start[guard_open] PASSED [ 39%]
 tests/system/test_ladder.py::test_estop_drops_m2_while_running PASSED    [ 40%]
 tests/system/test_ladder.py::test_seal_in_no_automatic_restart_after_bin_put_back PASSED [ 41%]
-tests/system/test_ladder.py::test_fail_to_start_latches_and_belt_never_moves PASSED [ 42%]
-tests/system/test_ladder.py::test_overload_reset_only_when_relay_healthy PASSED [ 43%]
-tests/system/test_ladder.py::test_bin_counter_full_cycle_stop_and_empty PASSED [ 44%]
-tests/system/test_ladder.py::test_hmi_reset_counters_resets_bin_count PASSED [ 45%]
-tests/system/test_ladder.py::test_bin_lamp_flashes_on_fault_and_is_steady_when_full PASSED [ 46%]
-tests/system/test_ladder.py::test_hmi_start_feedback_and_trend PASSED    [ 47%]
-tests/system/test_sequence.py::test_sorts_items_by_weight PASSED         [ 48%]
+tests/system/test_ladder.py::test_permissive_lost_during_prestart_trips PASSED [ 42%]
+tests/system/test_ladder.py::test_fail_to_start_latches_and_belt_never_moves PASSED [ 43%]
+tests/system/test_ladder.py::test_overload_reset_only_when_relay_healthy PASSED [ 44%]
+tests/system/test_ladder.py::test_bin_counter_full_cycle_stop_and_empty PASSED [ 45%]
+tests/system/test_ladder.py::test_hmi_reset_counters_resets_bin_count PASSED [ 46%]
+tests/system/test_ladder.py::test_bin_lamp_flashes_on_fault_and_is_steady_when_full PASSED [ 47%]
+tests/system/test_ladder.py::test_hmi_start_feedback_and_trend PASSED    [ 48%]
+tests/system/test_sequence.py::test_sorts_items_by_weight PASSED         [ 49%]
 tests/system/test_sequence.py::test_prestart_warning_before_motion PASSED [ 50%]
 tests/system/test_sequence.py::test_cycle_stop_finishes_current_item PASSED [ 51%]
 tests/system/test_sequence.py::test_stop_is_immediate_and_restart_purges_unverified_items PASSED [ 52%]
@@ -150,6 +151,7 @@ PASSED tests/system/test_ladder.py::test_each_takeaway_interlock_blocks_start[es
 PASSED tests/system/test_ladder.py::test_each_takeaway_interlock_blocks_start[guard_open]
 PASSED tests/system/test_ladder.py::test_estop_drops_m2_while_running
 PASSED tests/system/test_ladder.py::test_seal_in_no_automatic_restart_after_bin_put_back
+PASSED tests/system/test_ladder.py::test_permissive_lost_during_prestart_trips
 PASSED tests/system/test_ladder.py::test_fail_to_start_latches_and_belt_never_moves
 PASSED tests/system/test_ladder.py::test_overload_reset_only_when_relay_healthy
 PASSED tests/system/test_ladder.py::test_bin_counter_full_cycle_stop_and_empty
@@ -207,4 +209,4 @@ PASSED tests/unit/test_model.py::test_m2_contactor_feedback_and_overload
 PASSED tests/unit/test_model.py::test_m2_powered_through_safety_relay
 PASSED tests/unit/test_model.py::test_m2_broken_feedback_wire
 PASSED tests/unit/test_model.py::test_rejects_fill_the_bin_and_a_removed_bin_is_emptied
-======================== 98 passed in 474.85s (0:07:54) ========================
+======================== 99 passed in 481.72s (0:08:01) ========================

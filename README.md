@@ -197,7 +197,7 @@ benchmark inside Docker, and uploads `results/` as an artifact.
 
 ## Tests
 
-The last full run inside Docker was 98 passed, 0 failed (44 unit, 54 system):
+The last full run inside Docker was 99 passed, 0 failed (44 unit, 55 system):
 [results/pytest_docker.txt](results/pytest_docker.txt) and
 [results/junit.xml](results/junit.xml).
 
@@ -212,7 +212,7 @@ The last full run inside Docker was 98 passed, 0 failed (44 unit, 54 system):
 | `tests/system/test_estop.py` | 4 | E-stop while running (outputs off, hardwired power cut), reset needs release **and** reset with no restart, ack silences the horn but keeps the alarm, field push buttons |
 | `tests/system/test_faults.py` | 15 | jams (between eyes, on an eye), scan eye stuck off, exit eye stuck on (two cases), motor overload, missing drive feedback, load-cell dropout (fail-safe reject), tachometer dropout (loop opens to feed-forward; a start with a bad tach still purges and runs), air loss, remote I/O freeze, pusher end switch, reject not confirmed, feeder empty; each checks the alarm, the safe state and recovery after reset |
 | `tests/system/test_hmi.py` | 4 | HMI API: live tags, commands, per-alarm acknowledge, setpoint validation |
-| `tests/system/test_ladder.py` | 15 | ladder program on the running PLC: start order M2 -> M2 feedback -> M1, TOF run-on, each take-away interlock blocks the start, E-stop drops M2, seal-in without automatic restart, fault latch needs reset, CTU bin full -> cycle stop, beacon, HMI start feedback and trend |
+| `tests/system/test_ladder.py` | 16 | ladder program on the running PLC: start order M2 -> M2 feedback -> M1, TOF run-on, each take-away interlock blocks the start, E-stop drops M2, seal-in without automatic restart, take-away permissive lost during the start-up horn trips, fault latch needs reset, CTU bin full -> cycle stop, beacon, HMI start feedback and trend |
 
 ## Results
 
@@ -243,7 +243,11 @@ and 9 coils polled) on a quiet host. The medians repeat between runs; the tails 
 Runs on the program before the ladder program gave a scan-execution p50 of 44–54 µs,
 an I/O round-trip p50 of 18.5–20.8 ms and an E-stop reaction p50 of 16.7–18.7 ms, while
 the max wake-up latency ranged from 1.5 ms (quiet host) to 20.6 ms (busy host), so the
-shorter tails above mostly reflect the quieter host. The speed step runs with product on
+shorter tails above mostly reflect the quieter host. A later verification rerun of
+`bench.measure` on a busier host (30 s scan window, n=300 round trips) repeated the
+medians (scan execution p50 45 µs, I/O round trip p50 18.102 ms, E-stop reaction p50
+17.126 ms) but not the tails: scan execution p99 169 µs and max 2639 µs, max wake-up
+latency 26.6 ms. The speed step runs with product on
 the belt; an item leaving the belt during the step can show up as a small overshoot
 (earlier runs measured 0 %, 0.33 % and 2.67 %).
 
@@ -303,8 +307,8 @@ Sequence and interlocks with the ST program (details in [docs/sequence.md](docs/
 - **Start-up downstream first**: PRESTART (horn 1 s) sets the line demand, the ladder
   starts M2, and the belt only starts once M2's run feedback is back.
 - **Shut-down upstream first**: the belt stops, M2 runs on 3 s.
-- **Safe state on fault**: an M2 fault, or M2 lost while the belt runs (bin pulled),
-  is the `TAKEAWAY` trip: FAULTED, all outputs off, reset after the cause is gone, then
+- **Safe state on fault**: an M2 fault, M2 lost while the belt runs (bin pulled), or
+  the take-away permissive lost during the start-up horn, is the `TAKEAWAY` trip: FAULTED, all outputs off, reset after the cause is gone, then
   a new start. A full bin is the `BIN_FULL` warning and a cycle stop.
 - The two programs share only the globals in `plc/st/99_config.st`. Inputs both read
   are located globals there, because matiec rejects two declarations of one address.
@@ -321,8 +325,8 @@ per-alarm acknowledge shows the two new alarms.
 
 ![HMI: start refused, reject take-away not ready](docs/img/hmi_takeaway_interlock.png)
 
-Test results: the 15 tests in `tests/system/test_ladder.py` and the 4 in
-`tests/unit/test_ladder_source.py` are part of the 98 passed in the last full Docker
+Test results: the 16 tests in `tests/system/test_ladder.py` and the 4 in
+`tests/unit/test_ladder_source.py` are part of the 99 passed in the last full Docker
 run (see [Tests](#tests)).
 
 Not done: no Rockwell (Studio 5000) or Siemens (TIA Portal) tools, no physical PLC, and
@@ -382,7 +386,7 @@ project's own.
   machine, and the PLC reset only re-arms the sequence after it.
 - **Timing comes from WSL2 and Docker on a shared desktop.** Medians repeat from run to
   run, but the tails (p99, max) depend on what else the host is doing: on a busy
-  run the max wake-up latency was 20.6 ms against 1.5 ms on a quiet one. CI on GitHub runners
+  run the max wake-up latency was 20.6–26.6 ms against 1.5 ms on a quiet one. CI on GitHub runners
   checks behaviour, not these numbers.
 - Single-item tracking limits throughput, see above.
 - **The ladder program was authored as PLCopen XML through a script**, not drawn in
@@ -425,6 +429,9 @@ with the [matiec](https://github.com/thiagoralves/OpenPLC_v3/tree/master/utils/m
 IEC 61131-3 compiler (GPL-3.0) and its dependencies (libmodbus, OpenDNP3, snap7) through
 OpenPLC's own installer. The resulting `plc` Docker image therefore contains GPL-3.0
 software. If you redistribute that image, the GPL-3.0 terms apply to it. The build
-also downloads [xml2st](https://github.com/Autonomy-Logic/xml2st) (GPL-2.0, a Beremiz
-fork) at a pinned commit to convert the ladder program; it runs at build time only and
-is not copied into the runtime image.
+also downloads [xml2st](https://github.com/Autonomy-Logic/xml2st) (GPL-2.0-or-later, a
+Beremiz fork) at a pinned commit to convert the ladder program; it runs at build time
+only and is not copied into the runtime image. No OpenPLC, matiec or xml2st source is
+committed here. The HMI screenshots and GIF were recorded with
+[Playwright](https://github.com/microsoft/playwright-python) (Apache-2.0) and Pillow
+(MIT-CMU) by `tools/capture_hmi.py`, a dev tool that is not part of any image.
