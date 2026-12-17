@@ -19,10 +19,14 @@ What is modelled
   - photo-eyes with response delay, load cell with lag and noise,
     tachometer, single-acting spring-return pusher with reed switches,
     reject chute sensor
+  - reject take-away conveyor M2 (contactor, run feedback, overload relay,
+    powered through the safety relay like M1) and the reject bin it fills
+    (proximity switch "bin in place"; a removed bin is emptied)
   - remote I/O behaviour: heartbeat counter, outputs cleared when the
     master stops writing (communication watchdog)
   - injectable faults: stuck sensor, jam, motor overload, analog dropout,
-    air loss, remote I/O freeze, feeder empty, broken drive feedback
+    air loss, remote I/O freeze, feeder empty, broken drive feedback,
+    M2 overload, broken M2 run feedback
 """
 
 from __future__ import annotations
@@ -52,6 +56,7 @@ class PlantParams:
     droop_base: float = 0.06  # fraction of speed lost to belt friction
     droop_per_kg: float = 0.04  # extra fraction lost per kg on the belt
     run_fb_delay: float = 0.05  # s, contactor aux / VFD run relay
+    m2_fb_delay: float = 0.05  # s, M2 contactor auxiliary contact
     pe_delay: float = 0.004  # s, photo-eye response time
     loadcell_tau: float = 0.02  # s
     loadcell_noise_g: float = 1.5  # 1-sigma
@@ -101,6 +106,8 @@ class Faults:
     io_freeze: bool = False  # remote I/O adapter hangs: heartbeat stops, outputs ignored
     feeder_empty: bool = False
     run_fb_broken: bool = False  # drive run-feedback wire broken (feedback stays FALSE)
+    m2_overload: bool = False  # take-away M2 overload relay tripped
+    m2_run_fb_broken: bool = False  # M2 auxiliary contact wire broken
 
 
 @dataclass
@@ -112,6 +119,7 @@ class Panel:
     reset_pressed: bool = False
     estop_pressed: bool = False
     guard_open: bool = False
+    bin_removed: bool = False  # reject bin pulled out (to be emptied)
 
 
 STUCKABLE = ("pe_infeed", "pe_scan", "pe_divert", "pe_exit", "pe_reject", "div_extended", "div_retracted")
@@ -151,6 +159,10 @@ class PlantModel:
         self.hregs = [0] * iomap.N_HR
         self.write_age = 0.0  # s since the master last wrote outputs
         self._feeder_prev = False
+        # reject take-away M2 and reject bin
+        self.m2_powered = False
+        self._m2_fb = DelayedBool(p.m2_fb_delay)
+        self.bin_count = 0  # items that dropped into the reject bin
 
     # ------------------------------------------------------ PLC side I/O
     def write_coils(self, start: int, values: list[bool]) -> None:
@@ -236,6 +248,15 @@ class PlantModel:
             self._run_fb.out = False
             self._run_fb._pending = False
 
+        # --- reject take-away M2: contactor through the safety relay
+        self.m2_powered = self.coil("m2_run") and safety_ok and not self.faults.m2_overload
+        self._m2_fb.update(self.m2_powered, dt)
+        if not self.m2_powered:
+            self._m2_fb.out = False
+            self._m2_fb._pending = False
+        if self.panel.bin_removed:
+            self.bin_count = 0  # the operator empties the bin
+
         # --- items on the belt (front item first so queues stack up)
         self.items.sort(key=lambda it: -it.x)
         half = p.item_length / 2
@@ -273,6 +294,8 @@ class PlantModel:
                 self.items.remove(it)
                 self.rejected.append(it)
                 self._chute_events.append(self.t + p.chute_delay)
+                if not self.panel.bin_removed:
+                    self.bin_count += 1
         if self.pusher_pos <= 0.1:
             self._push_armed = True
 
@@ -322,6 +345,9 @@ class PlantModel:
             "m1_ol_ok": not self.faults.overload,
             "div_extended": self.pusher_pos >= 0.98,
             "div_retracted": self.pusher_pos <= 0.02,
+            "m2_run_fb": self._m2_fb.out and not self.faults.m2_run_fb_broken,
+            "m2_ol_ok": not self.faults.m2_overload,
+            "bin_in_place": not self.panel.bin_removed,
         }
 
     def discrete_inputs(self) -> list[bool]:
@@ -355,6 +381,8 @@ class PlantModel:
             "t": round(self.t, 4),
             "speed_mm_s": round(self.speed * 1000.0, 1),
             "drive_powered": self.drive_powered,
+            "m2_powered": self.m2_powered,
+            "bin_count": self.bin_count,
             "pusher_pos": round(self.pusher_pos, 3),
             "belt_load_kg": round(self.belt_load_kg(), 3),
             "items": [{"id": i.id, "x": round(i.x, 4), "weight_g": round(i.weight_g, 1), "jammed": i.jammed} for i in self.items],
@@ -376,6 +404,8 @@ class PlantModel:
                 "io_freeze": self.faults.io_freeze,
                 "feeder_empty": self.faults.feeder_empty,
                 "run_fb_broken": self.faults.run_fb_broken,
+                "m2_overload": self.faults.m2_overload,
+                "m2_run_fb_broken": self.faults.m2_run_fb_broken,
             },
             "queue_only": self.queue_only,
             "weight_queue": list(self.weight_queue),

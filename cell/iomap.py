@@ -7,7 +7,8 @@ node's tables into the PLC address space starting at %IX100.0 / %QX100.0 /
 
 This module is the single source of truth for that map. The plant, the HMI,
 the tests and docs/io_map.md all use it, and tests/unit/test_iomap.py checks
-it against the AT declarations in plc/st/10_prg_sort_cell.st.
+it against the AT declarations in the PLC sources: plc/st/*.st (ST program
+and the located globals in 99_config.st) and plc/ld/plc.xml (ladder program).
 """
 
 from __future__ import annotations
@@ -55,6 +56,9 @@ DI = [
     Signal("m1_ol_ok", "I_M1OlOk", "di", 12, "Motor overload relay (NC, TRUE = healthy)"),
     Signal("div_extended", "I_DivExtended", "di", 13, "Pusher extended reed switch"),
     Signal("div_retracted", "I_DivRetracted", "di", 14, "Pusher retracted reed switch"),
+    Signal("m2_run_fb", "I_M2RunFb", "di", 15, "Reject take-away M2: contactor auxiliary contact (run feedback)"),
+    Signal("m2_ol_ok", "I_M2OlOk", "di", 16, "Reject take-away M2: overload relay (NC, TRUE = healthy)"),
+    Signal("bin_in_place", "I_BinInPlace", "di", 17, "Reject bin in place (proximity switch)"),
 ]
 
 # Coils (PLC -> plant)
@@ -66,6 +70,8 @@ CO = [
     Signal("lamp_amber", "Q_LampAmber", "co", 4, "Stack light amber"),
     Signal("lamp_red", "Q_LampRed", "co", 5, "Stack light red"),
     Signal("horn", "Q_Horn", "co", 6, "Horn"),
+    Signal("m2_run", "Q_M2Run", "co", 7, "Reject take-away M2 contactor"),
+    Signal("bin_lamp", "Q_BinLamp", "co", 8, "Beacon at the reject bin (steady = full, flashing = take-away fault)"),
 ]
 
 # Input registers (plant -> PLC)
@@ -85,8 +91,8 @@ HR = [
 ALL = DI + CO + IR + HR
 BY_NAME = {s.name: s for s in ALL}
 
-N_DI = 16
-N_CO = 8
+N_DI = 18
+N_CO = 9
 N_IR = 4
 N_HR = 2
 

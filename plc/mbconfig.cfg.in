@@ -2,8 +2,8 @@
 # for "Slave Devices"). The entrypoint fills in the @...@ fields.
 #
 # Remote I/O node = plant simulator. Mapping done by the OpenPLC runtime:
-#   discrete inputs 0..15  -> %IX100.0 .. %IX101.7
-#   coils           0..7   <- %QX100.0 .. %QX100.7
+#   discrete inputs 0..17  -> %IX100.0 .. %IX102.1
+#   coils           0..8   <- %QX100.0 .. %QX101.0
 #   input registers 0..3   -> %IW100 .. %IW103
 #   holding regs    0..1   <- %QW100 .. %QW101
 Num_Devices = "1"
@@ -25,9 +25,9 @@ device0.RTU_Stop_Bits = "1"
 device0.RTU_TX_Pause = "0"
 
 device0.Discrete_Inputs_Start = "0"
-device0.Discrete_Inputs_Size = "16"
+device0.Discrete_Inputs_Size = "18"
 device0.Coils_Start = "0"
-device0.Coils_Size = "8"
+device0.Coils_Size = "9"
 device0.Input_Registers_Start = "0"
 device0.Input_Registers_Size = "4"
 device0.Holding_Registers_Read_Start = "0"

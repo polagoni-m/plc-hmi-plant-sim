@@ -175,6 +175,7 @@ class PanelReq(BaseModel):
     reset_pressed: bool | None = None
     estop_pressed: bool | None = None
     guard_open: bool | None = None
+    bin_removed: bool | None = None
 
 
 class PulseReq(BaseModel):
@@ -191,6 +192,8 @@ class FaultReq(BaseModel):
     io_freeze: bool | None = None
     feeder_empty: bool | None = None
     run_fb_broken: bool | None = None
+    m2_overload: bool | None = None
+    m2_run_fb_broken: bool | None = None
 
 
 class QueueReq(BaseModel):
@@ -275,6 +278,10 @@ def build_api(sim: PlantSim) -> FastAPI:
             f.feeder_empty = bool(d["feeder_empty"])
         if "run_fb_broken" in d:
             f.run_fb_broken = bool(d["run_fb_broken"])
+        if "m2_overload" in d:
+            f.m2_overload = bool(d["m2_overload"])
+        if "m2_run_fb_broken" in d:
+            f.m2_run_fb_broken = bool(d["m2_run_fb_broken"])
         return m.snapshot()["faults"]
 
     @app.post("/faults/clear")
@@ -289,6 +296,8 @@ def build_api(sim: PlantSim) -> FastAPI:
         f.io_freeze = False
         f.feeder_empty = False
         f.run_fb_broken = False
+        f.m2_overload = False
+        f.m2_run_fb_broken = False
         m.items = [it for it in m.items if not it.jammed]
         return m.snapshot()["faults"]
 

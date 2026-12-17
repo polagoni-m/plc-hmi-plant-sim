@@ -299,3 +299,43 @@ def test_delayed_bool():
     assert d.update(False, 0.004) is True
     assert d.update(True, 0.004) is True  # glitch shorter than the delay is filtered
     assert d.update(True, 0.02) is True
+
+
+# ------------------------------------------------ reject take-away M2, bin
+def test_m2_contactor_feedback_and_overload(m):
+    set_out(m, m2_run=True)
+    run(m, 0.02)
+    assert m.m2_powered and not di(m, "m2_run_fb")  # auxiliary contact delay
+    run(m, 0.1)
+    assert di(m, "m2_run_fb") and di(m, "m2_ol_ok")
+    m.faults.m2_overload = True
+    run(m, 0.01)
+    assert not m.m2_powered and not di(m, "m2_run_fb") and not di(m, "m2_ol_ok")
+
+
+def test_m2_powered_through_safety_relay(m):
+    set_out(m, m2_run=True)
+    run(m, 0.2)
+    m.panel.estop_pressed = True
+    run(m, 0.01)
+    assert m.coils[iomap.BY_NAME["m2_run"].index] and not m.m2_powered
+
+
+def test_m2_broken_feedback_wire(m):
+    m.faults.m2_run_fb_broken = True
+    set_out(m, m2_run=True)
+    run(m, 0.5)
+    assert m.m2_powered and not di(m, "m2_run_fb")
+
+
+def test_rejects_fill_the_bin_and_a_removed_bin_is_emptied(m):
+    for _ in range(2):
+        m.add_item(380.0, x=m.p.pusher_center)
+        set_out(m, div_extend=True)
+        run(m, 0.4)
+        set_out(m, div_extend=False)
+        run(m, 0.4)
+    assert m.bin_count == 2 and di(m, "bin_in_place")
+    m.panel.bin_removed = True
+    run(m, 0.01)
+    assert m.bin_count == 0 and not di(m, "bin_in_place")
