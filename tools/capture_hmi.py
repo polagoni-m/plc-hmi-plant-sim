@@ -6,7 +6,8 @@ Needs the stack running (docker compose up -d) and, on the host:
 
 The script operates the HMI only through the page (button clicks), like an
 operator would: start, a few items sorted, E-stop from the simulator panel,
-acknowledge, release, reset, restart.
+acknowledge, release, reset, restart. A last screenshot shows the reject
+take-away interlock: bin pulled, start refused with the missing permissive.
 """
 
 from __future__ import annotations
@@ -40,7 +41,7 @@ def main() -> None:
     plant.post("/reset")
     for c in ("stop", "reset", "ack_all", "auto", "reset_counters"):
         hmi.post(f"/api/cmd/{c}")
-    hmi.post("/api/setpoints", json={"speed_sp": 500, "weight_min": 450, "weight_max": 550})
+    hmi.post("/api/setpoints", json={"speed_sp": 500, "weight_min": 450, "weight_max": 550, "bin_capacity": 40})
     plant.post("/items/queue", json={"weights": [502, 381, 517, 498, 640, 509, 493, 505, 420, 511], "exclusive": False})
 
     frames: list[Image.Image] = []
@@ -76,6 +77,17 @@ def main() -> None:
         grab(4)
         page.click('button[data-cmd="start"]')
         grab(24)
+        # reject take-away interlock (ladder program): stop, pull the bin,
+        # try to start
+        page.click('button[data-cmd="stop"]')
+        time.sleep(4.0)  # M2 run-on
+        page.click("#sim-bin")
+        time.sleep(0.6)
+        page.click('button[data-cmd="start"]')
+        page.wait_for_selector("#cmd-feedback.nok")
+        time.sleep(0.5)
+        page.screenshot(path=str(out / "hmi_takeaway_interlock.png"))
+        page.click("#sim-bin")
         browser.close()
 
     gif = out / "hmi_demo.gif"
