@@ -182,7 +182,7 @@ python -m pytest tests/system
 ```
 
 CI (`.github/workflows/ci.yml`) runs the unit tests, then builds both images on
-`ubuntu-latest`. It starts the stack, runs the full suite and a shorter benchmark inside
+`ubuntu-24.04`. It starts the stack, runs the full suite and a shorter benchmark inside
 Docker, and uploads `results/` as an artifact.
 
 ## Tests
