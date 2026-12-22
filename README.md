@@ -325,6 +325,10 @@ results/           measured results (only numbers from here are quoted above)
 docs/              I/O map, sequence and alarm model, HMI screenshots
 ```
 
+## Docs
+
+- [Design notes](docs/DESIGN_NOTES.md): pipeline, key equations, design choices and where each result comes from.
+
 ## License
 
 The code in this repository (ST program, Python, tests, docs) is MIT, see
