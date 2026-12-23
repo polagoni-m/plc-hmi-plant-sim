@@ -1,0 +1,33 @@
+name: pid-docs
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  instrumentation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned requirements
+        run: pip install -r requirements-pid.txt
+      - name: Rebuild P&IDs, loop sheets, lists and narrative, then run the consistency check
+        run: python -m instr.build
+      - name: Consistency check on its own (fails on any mismatch, orphan or duplicate)
+        run: python -m instr.qa
+      - name: Tests (consistency check corruption tests, extraction, unit tests)
+        run: python -m pytest tests/pid tests/unit -v
+      - name: Committed outputs must equal the rebuilt ones
+        run: |
+          git status --porcelain -- docs/pid
+          git diff --exit-code --stat -- docs/pid
+          test -z "$(git status --porcelain -- docs/pid)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pid-docs
+          path: docs/pid/
