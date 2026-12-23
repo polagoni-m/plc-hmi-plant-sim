@@ -14,6 +14,51 @@ and I/O latency.
 
 ![HMI demo: start, sorting, E-stop, acknowledge, reset, restart](docs/img/hmi_demo.gif)
 
+## P&IDs and instrumentation documents
+
+**4 P&ID sheets (legend + 3 process sheets), 35 tagged instruments in 20 loops, 18 loop sheets,
+25 wired I/O points (15 DI, 7 DO, 2 AI, 1 AO) plus 3 remote I/O node registers, 4 interlocks,
+14 alarms with a cause-and-effect matrix, and an 18-point consistency check that passes on every
+build.** Everything is produced by one script from one data file
+([instr/plant.yaml](instr/plant.yaml)) and the PLC program itself, and 35 tests prove the check
+catches a broken link.
+
+| Output | Where |
+|---|---|
+| P&IDs, ISA-5.1 identification and symbols (DXF, PDF, SVG) | [docs/pid/drawings](docs/pid/drawings): CW-PID-000 legend, 001 conveyor / weighing / speed loop, 002 reject pusher and instrument air, 003 operator station, safety circuit, control system |
+| Loop sheets, device -> junction box -> marshalling -> RIO card -> PLC tag (DXF, PDF) | [docs/pid/loops](docs/pid/loops): CW-LD-101 .. CW-LD-601 |
+| Instrument index, I/O list, alarm list, cause and effect, line list, cable schedule | [docs/pid/lists](docs/pid/lists) |
+| Control narrative (loops and tuning, sequence, interlocks, C&E, alarms) | [docs/pid/CONTROL_NARRATIVE.md](docs/pid/CONTROL_NARRATIVE.md) |
+| Consistency report | [docs/pid/qa/consistency_report.md](docs/pid/qa/consistency_report.md) |
+
+![P&ID CW-PID-001: belt conveyor, weighing, drive and speed control](docs/pid/drawings/CW-PID-001.svg)
+
+- **No drift from the code.** Setpoints, timers, PI tuning (Kp 0.08, Ti 0.3 s), alarm delays,
+  the trip mask and the interlock expressions are read from `plc/st/*.st` at build time. The
+  cause-and-effect matrix is computed from `RunPermissive`, `StartPermissive`, `DivPermissive`,
+  the `FB_Alarm` calls and the lamp / horn logic.
+- **Consistency check** (`python -m instr.qa`): reads the bubbles, interlock diamonds, equipment
+  tags and line numbers back out of the P&ID DXFs and the connection tables out of the loop-sheet
+  DXFs, then cross-checks them against the instrument index, the I/O list, the `AT` addresses in
+  the PLC program, the remote I/O map used by the plant model and HMI (`cell/iomap.py`) and the
+  HMI tag map (`cell/tags.py`). Any mismatch, orphan or duplicate fails it.
+- **Tests** (`tests/pid`): corrupt each link in turn (a tag edited inside a DXF, a moved PLC
+  address, an undocumented ST input, a removed interlock term, a changed jam timer, a wrong
+  terminal on a loop sheet, an HMI word or status bit missing, a hand-edited narrative ...) and
+  confirm the check fails.
+- **CI** ([.github/workflows/pid-docs.yml](.github/workflows/pid-docs.yml)) rebuilds everything,
+  runs the check and the tests, and fails if the rebuilt files differ from the committed ones
+  (fixed DXF metadata, no PDF or SVG timestamps, so output is byte-identical).
+
+```bash
+pip install -r requirements-pid.txt
+python -m instr.build      # drawings, loop sheets, lists, narrative, consistency check
+python -m pytest tests/pid tests/unit
+```
+
+Notes on the conventions and the data model: [docs/PID_NOTES.md](docs/PID_NOTES.md). All
+drawings carry "FOR A SIMULATED PLANT – NOT FOR CONSTRUCTION".
+
 ## What the cell does
 
 Items arrive from a feeder one at a time and cross four photo-eyes on a 1.6 m belt:
@@ -323,11 +368,15 @@ tests/system/      full-stack tests against the running containers
 bench/             measurement script
 results/           measured results (only numbers from here are quoted above)
 docs/              I/O map, sequence and alarm model, HMI screenshots
+instr/             instrumentation data (plant.yaml), P&ID / loop sheet / list builders, consistency check
+docs/pid/          P&IDs, loop sheets, lists, control narrative, consistency report
+tests/pid/         consistency-check corruption tests, extraction tests
 ```
 
 ## Docs
 
 - [Design notes](docs/DESIGN_NOTES.md): pipeline, key equations, design choices and where each result comes from.
+- [P&ID notes](docs/PID_NOTES.md): instrumentation conventions, data model and the consistency check.
 
 ## License
 
