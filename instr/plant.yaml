@@ -1,0 +1,532 @@
+# Instrumentation data for the checkweigher / reject conveyor cell.
+#
+# This file is the single source for the P&IDs, the instrument index, the loop
+# sheets, the I/O list, the alarm list, the cause-and-effect matrix and the
+# control narrative (python -m instr.build). Setpoints, timers, tuning and
+# interlock logic are NOT typed here: they are read from the PLC program
+# (plc/st/*.st) at build time, so the documents cannot drift from the code.
+#
+# Identification follows the ISA-5.1 convention: tag = function letters + "-" +
+# loop number (+ optional suffix letter). Loop number blocks:
+#   1xx belt drive and speed   2xx weighing      3xx product detection
+#   4xx reject pusher and air  5xx operator station and safety circuit
+#   6xx feeder                 9xx control system
+
+project:
+  name: CHECKWEIGHER / REJECT CONVEYOR CELL
+  area: "100"
+  drawn_by: M. G. POLAGONI
+  checked_by: "-"
+  disclaimer: "FOR A SIMULATED PLANT – NOT FOR CONSTRUCTION"
+  rev: A
+  date: "2026-12-23"
+  revisions:
+    - [A, "2026-12-23", "Issued for review (simulated plant)"]
+
+sheets:
+  - {dwg: CW-PID-000, title: "P&ID LEGEND, SYMBOLS AND IDENTIFICATION"}
+  - {dwg: CW-PID-001, title: "BELT CONVEYOR C-101: FEED, WEIGHING, DRIVE AND SPEED CONTROL"}
+  - {dwg: CW-PID-002, title: "REJECT PUSHER CY-401 AND INSTRUMENT AIR"}
+  - {dwg: CW-PID-003, title: "OPERATOR STATION, SAFETY CIRCUIT AND CONTROL SYSTEM"}
+
+equipment:
+  - {tag: FD-601, sheet: CW-PID-001, desc: "Item feeder, singulating, one item per release pulse"}
+  - {tag: C-101, sheet: CW-PID-001, desc: "Belt conveyor, 1.60 m, item flow tail to head"}
+  - {tag: WP-201, sheet: CW-PID-001, desc: "Weigh platform under the belt (0.45-0.65 m from the tail)"}
+  - {tag: M-101, sheet: CW-PID-001, desc: "Conveyor drive motor"}
+  - {tag: VFD-101, sheet: CW-PID-001, desc: "Variable frequency drive for M-101, 0-10 V speed reference"}
+  - {tag: BN-101, sheet: CW-PID-001, desc: "Accept bin at the head end"}
+  - {tag: CY-401, sheet: CW-PID-002, desc: "Reject pusher cylinder, single-acting, spring return"}
+  - {tag: CH-401, sheet: CW-PID-002, desc: "Reject chute"}
+  - {tag: SR-501, sheet: CW-PID-003, desc: "Safety relay, E-stop chain (hardwired, removes power from VFD-101 and XV-401)"}
+  - {tag: LCS-501, sheet: CW-PID-003, desc: "Local control station: push buttons, stack light, horn"}
+  - {tag: PLC-901, sheet: CW-PID-003, desc: "Soft PLC (OpenPLC v3), program PRG_SortCell, 10 ms task"}
+  - {tag: RIO-901, sheet: CW-PID-003, desc: "Remote I/O node, Modbus TCP, polled by PLC-901 every 10 ms"}
+  - {tag: HMI-901, sheet: CW-PID-003, desc: "Operator HMI (web), reads/writes PLC %MW words"}
+
+# Air lines: size - service - number - spec
+lines:
+  - {line: '1/2"-IA-1001-A1', sheet: CW-PID-002, from: "Instrument air supply (off sheet)", to: "PCV-402 inlet"}
+  - {line: '1/2"-IA-1002-A1', sheet: CW-PID-002, from: "PCV-402 outlet", to: "XV-401 port P"}
+  - {line: '1/4"-IA-1003-A1', sheet: CW-PID-002, from: "XV-401 port A", to: "CY-401 cap end"}
+  - {line: '1/4"-IA-1004-A1', sheet: CW-PID-002, from: "XV-401 port R", to: "Exhaust silencer"}
+line_specs:
+  A1: "Instrument air, dry and filtered, stainless tubing, PN 10"
+
+# Remote I/O node RIO-901 cards. The channel number equals the address in the
+# node's Modbus table (cell/iomap.py), so the PLC address follows from it. The
+# node's own diagnostic registers follow the analogue channels (system_io).
+io_cards:
+  DI: {slot: 1, model: "DI16, 24 VDC, sinking", channels: 16, table: di}
+  DO: {slot: 2, model: "DO8, 24 VDC, 0.5 A, sourcing", channels: 8, table: co}
+  AI: {slot: 3, model: "AI2, 4-20 mA, 2-wire loop powered", channels: 2, table: ir}
+  AO: {slot: 4, model: "AO1, 0-10 V", channels: 1, table: hr}
+
+# Terminations: junction boxes, panels and the local control station that the
+# branch cables land in, and the marshalling cabinet the multicores run to.
+junction_boxes:
+  JB-101: {desc: "Conveyor analogue junction box", location: "C-101 tail end"}
+  JB-102: {desc: "Conveyor discrete junction box", location: "C-101 mid frame"}
+  JB-103: {desc: "Reject station junction box", location: "CY-401 frame"}
+  CP-101: {desc: "Drive and safety panel", location: "Beside C-101 head end"}
+  LCS-501: {desc: "Local control station", location: "Operator side of C-101"}
+marshalling: MC-901
+
+# Instruments. Keys:
+#   loc      local (plant mounted) | aux (local panel, operator accessible)
+#            | panel (inside a panel, not operator accessible)
+#            | plc (PLC function, shown on the HMI)
+#   io       AI / AO / DI / DO with the ST variable it is wired to
+#   jb, pair termination point and pair number in that box's multicore
+#            (analogue and discrete signals run in separate multicores)
+#   hmi      HMI words (cell/tags.py MW_VARS) or status bits (word:bit name)
+instruments:
+  # ---------------------------------------------------------- 1xx drive / speed
+  - tag: SE-101
+    service: Belt speed sensing element (tachogenerator on tail pulley)
+    type: Tachogenerator
+    loc: local
+    sheet: CW-PID-001
+  - tag: ST-101
+    service: Belt speed transmitter
+    type: Speed transmitter, 2-wire
+    loc: local
+    sheet: CW-PID-001
+    range: [0, 1000]
+    units: mm/s
+    signal: 4-20 mA
+    io: {type: AI, ch: 1, st: I_SpeedRaw, scale_fb: aiSpeed}
+    jb: JB-101
+    pair: 1
+    device_terms: ["1+", "2-"]
+  - tag: SIC-101
+    service: Belt speed controller, PI with feed-forward (FB_PID pidSpeed)
+    type: PLC function block
+    loc: plc
+    sheet: CW-PID-001
+    range: [0, 1000]
+    units: mm/s
+    st_instance: pidSpeed
+    hmi: [H_SpeedSp, H_Speed, "H_Status:pid_enabled"]
+  - tag: SY-101
+    service: Drive speed reference to VFD-101
+    type: PLC analogue output
+    loc: plc
+    sheet: CW-PID-001
+    range: [0, 100]
+    units: "%"
+    signal: 0-10 V
+    io: {type: AO, ch: 0, st: Q_M1SpeedRef}
+    jb: CP-101
+    pair: 1
+    device: VFD-101
+    device_terms: [AI1, AGND]
+    hmi: [H_SpeedRef]
+  - tag: XY-102
+    service: Conveyor drive run command to VFD-101
+    type: PLC discrete output
+    loc: plc
+    sheet: CW-PID-001
+    signal: 24 VDC
+    io: {type: DO, ch: 0, st: Q_M1Run}
+    jb: CP-101
+    pair: 1
+    device: VFD-101
+    device_terms: [DI1, DCOM]
+    states: "1 = run; de-energised = stop"
+  - tag: YS-102
+    service: Conveyor drive running feedback (VFD-101 relay RO1)
+    type: Drive status contact
+    loc: panel
+    sheet: CW-PID-001
+    signal: 24 VDC
+    io: {type: DI, ch: 11, st: I_M1RunFb}
+    jb: CP-101
+    pair: 2
+    device: VFD-101
+    device_terms: [RO1A, RO1C]
+    states: "1 = running"
+    hmi: ["H_Status:motor_running"]
+  - tag: ISH-102
+    service: Conveyor motor overload relay (NC)
+    type: Overload relay auxiliary contact
+    loc: panel
+    sheet: CW-PID-001
+    signal: 24 VDC
+    io: {type: DI, ch: 12, st: I_M1OlOk}
+    jb: CP-101
+    pair: 3
+    device_terms: ["95", "96"]
+    states: "1 = healthy (NC); 0 = tripped or wire break"
+  # ---------------------------------------------------------------- 2xx weighing
+  - tag: WE-201
+    service: Load cell under weigh platform WP-201
+    type: Strain gauge load cell
+    loc: local
+    sheet: CW-PID-001
+  - tag: WT-201
+    service: Weight transmitter
+    type: Load cell amplifier, 2-wire
+    loc: local
+    sheet: CW-PID-001
+    range: [0, 2000]
+    units: g
+    signal: 4-20 mA
+    io: {type: AI, ch: 0, st: I_WeightRaw, scale_fb: aiWeight}
+    jb: JB-101
+    pair: 2
+    device_terms: ["1+", "2-"]
+  - tag: WI-201
+    service: Live weight indication
+    type: PLC display
+    loc: plc
+    sheet: CW-PID-001
+    range: [0, 2000]
+    units: g
+    hmi: [H_Weight, "H_Status:weight_signal_fault"]
+  - tag: WY-201
+    service: Accept / reject classification against the weight window
+    type: PLC logic (sequence step 50)
+    loc: plc
+    sheet: CW-PID-001
+    units: g
+    hmi: [H_WeightMin, H_WeightMax, H_LastWeight, H_LastResult]
+  - tag: YQI-201
+    service: Item counters, total / accepted / rejected (CTU)
+    type: PLC counters
+    loc: plc
+    sheet: CW-PID-001
+    hmi: [H_CntTotal, H_CntPass, H_CntReject]
+  # ------------------------------------------------------- 3xx product detection
+  - tag: YS-301
+    service: Photo-eye at infeed
+    type: Photo-eye, PNP
+    loc: local
+    sheet: CW-PID-001
+    signal: 24 VDC
+    io: {type: DI, ch: 6, st: I_PeInfeed}
+    jb: JB-102
+    pair: 1
+    device_terms: [BN, BK]
+    states: "1 = beam blocked"
+  - tag: YS-302
+    service: Photo-eye at weigh platform
+    type: Photo-eye, PNP
+    loc: local
+    sheet: CW-PID-001
+    signal: 24 VDC
+    io: {type: DI, ch: 7, st: I_PeScan}
+    jb: JB-102
+    pair: 2
+    device_terms: [BN, BK]
+    states: "1 = beam blocked"
+  - tag: YS-303
+    service: Photo-eye at pusher
+    type: Photo-eye, PNP
+    loc: local
+    sheet: CW-PID-001
+    signal: 24 VDC
+    io: {type: DI, ch: 8, st: I_PeDivert}
+    jb: JB-102
+    pair: 3
+    device_terms: [BN, BK]
+    states: "1 = beam blocked"
+  - tag: YS-304
+    service: Photo-eye at belt end
+    type: Photo-eye, PNP
+    loc: local
+    sheet: CW-PID-001
+    signal: 24 VDC
+    io: {type: DI, ch: 9, st: I_PeExit}
+    jb: JB-102
+    pair: 4
+    device_terms: [BN, BK]
+    states: "1 = beam blocked"
+  - tag: YS-305
+    service: Reject chute confirm sensor
+    type: Photo-eye, PNP
+    loc: local
+    sheet: CW-PID-002
+    signal: 24 VDC
+    io: {type: DI, ch: 10, st: I_PeReject}
+    jb: JB-103
+    pair: 4
+    device_terms: [BN, BK]
+    states: "1 = item passing"
+  # ---------------------------------------------------- 4xx reject pusher / air
+  - tag: XV-401
+    service: Pusher 3/2 solenoid valve, spring return
+    type: Solenoid valve 3/2, 24 VDC
+    loc: local
+    sheet: CW-PID-002
+    signal: 24 VDC
+    io: {type: DO, ch: 1, st: Q_DivExtend}
+    jb: JB-103
+    pair: 1
+    device_terms: [A1, A2]
+    fail: FC
+    states: "1 = extend; de-energised = port P closed, cylinder vented, spring retracts"
+    hmi: ["H_Status:pusher_extended"]
+  - tag: ZSH-401
+    service: Pusher extended reed switch
+    type: Reed switch, PNP
+    loc: local
+    sheet: CW-PID-002
+    signal: 24 VDC
+    io: {type: DI, ch: 13, st: I_DivExtended}
+    jb: JB-103
+    pair: 2
+    device_terms: [BN, BK]
+    states: "1 = extended"
+  - tag: ZSL-401
+    service: Pusher retracted reed switch
+    type: Reed switch, PNP
+    loc: local
+    sheet: CW-PID-002
+    signal: 24 VDC
+    io: {type: DI, ch: 14, st: I_DivRetracted}
+    jb: JB-103
+    pair: 3
+    device_terms: [BN, BK]
+    states: "1 = retracted"
+  - tag: PCV-402
+    service: Instrument air filter regulator, self-acting
+    type: Filter regulator
+    loc: local
+    sheet: CW-PID-002
+  - tag: PI-402
+    service: Regulated air pressure gauge
+    type: Pressure gauge
+    loc: local
+    sheet: CW-PID-002
+    units: bar(g)
+  - tag: PSL-403
+    service: Air pressure switch low
+    type: Pressure switch
+    loc: local
+    sheet: CW-PID-002
+    signal: 24 VDC
+    io: {type: DI, ch: 5, st: I_AirOk}
+    jb: JB-103
+    pair: 5
+    device_terms: ["1", "4"]
+    states: "1 = pressure healthy; 0 = low or wire break"
+  # ------------------------------------------- 5xx operator station and safety
+  - tag: HS-501
+    service: Emergency stop push button (hardwired to SR-501, no PLC input)
+    type: Mushroom head push button, 2 NC
+    loc: aux
+    sheet: CW-PID-003
+  - tag: XS-501
+    service: Safety relay SR-501 status contact (X = safety relay status)
+    type: Safety relay auxiliary contact
+    loc: panel
+    sheet: CW-PID-003
+    signal: 24 VDC
+    io: {type: DI, ch: 2, st: I_EStopOk}
+    jb: CP-101
+    pair: 4
+    device: SR-501
+    device_terms: ["13", "14"]
+    states: "1 = E-stop chain healthy"
+    hmi: ["H_Status:estop_latched"]
+  - tag: ZS-502
+    service: Guard door interlock switch
+    type: Coded safety switch, status contact
+    loc: local
+    sheet: CW-PID-003
+    signal: 24 VDC
+    io: {type: DI, ch: 4, st: I_GuardClosed}
+    jb: JB-102
+    pair: 5
+    device_terms: ["13", "14"]
+    states: "1 = guard closed"
+  - tag: HS-503
+    service: Start push button (NO)
+    type: Push button, green
+    loc: aux
+    sheet: CW-PID-003
+    signal: 24 VDC
+    io: {type: DI, ch: 0, st: I_PbStart}
+    jb: LCS-501
+    pair: 1
+    device_terms: ["13", "14"]
+    states: "1 = pressed"
+  - tag: HS-504
+    service: Stop push button (NC)
+    type: Push button, red
+    loc: aux
+    sheet: CW-PID-003
+    signal: 24 VDC
+    io: {type: DI, ch: 1, st: I_PbStop}
+    jb: LCS-501
+    pair: 2
+    device_terms: ["11", "12"]
+    states: "1 = released (NC); 0 = pressed or wire break"
+  - tag: HS-505
+    service: Reset push button (NO)
+    type: Push button, blue
+    loc: aux
+    sheet: CW-PID-003
+    signal: 24 VDC
+    io: {type: DI, ch: 3, st: I_PbReset}
+    jb: LCS-501
+    pair: 3
+    device_terms: ["13", "14"]
+    states: "1 = pressed"
+  - tag: YL-506G
+    service: Stack light green, running
+    type: Stack light module
+    loc: aux
+    sheet: CW-PID-003
+    signal: 24 VDC
+    io: {type: DO, ch: 3, st: Q_LampGreen}
+    jb: LCS-501
+    pair: 4
+    device_terms: [X1, X0]
+    hmi: ["H_Status:lamp_green"]
+  - tag: YL-506A
+    service: Stack light amber, alarm
+    type: Stack light module
+    loc: aux
+    sheet: CW-PID-003
+    signal: 24 VDC
+    io: {type: DO, ch: 4, st: Q_LampAmber}
+    jb: LCS-501
+    pair: 5
+    device_terms: [X2, X0]
+    hmi: ["H_Status:lamp_amber"]
+  - tag: YL-506R
+    service: Stack light red, trip
+    type: Stack light module
+    loc: aux
+    sheet: CW-PID-003
+    signal: 24 VDC
+    io: {type: DO, ch: 5, st: Q_LampRed}
+    jb: LCS-501
+    pair: 6
+    device_terms: [X3, X0]
+    hmi: ["H_Status:lamp_red"]
+  - tag: XA-507
+    service: Horn, start-up warning and trip alarm (X = horn)
+    type: Horn, 24 VDC
+    loc: aux
+    sheet: CW-PID-003
+    signal: 24 VDC
+    io: {type: DO, ch: 6, st: Q_Horn}
+    jb: LCS-501
+    pair: 7
+    device_terms: ["1+", "2-"]
+    hmi: ["H_Status:horn"]
+  - tag: HS-510
+    service: HMI operator commands (start, stop, cycle stop, reset, ack, mode, jog)
+    type: HMI command word
+    loc: plc
+    sheet: CW-PID-003
+    hmi: [H_Cmd, H_Jog, H_AckMask, H_Mode]
+  # ----------------------------------------------------------------- 6xx feeder
+  - tag: XY-601
+    service: Feeder release solenoid (one item per pulse)
+    type: Solenoid, 24 VDC
+    loc: local
+    sheet: CW-PID-001
+    signal: 24 VDC
+    io: {type: DO, ch: 2, st: Q_FeederRel}
+    jb: JB-102
+    pair: 6
+    device_terms: [A1, A2]
+    states: "1 = release pulse; de-energised = hold"
+
+# Registers of the remote I/O node itself, not wired to an instrument.
+system_io:
+  - {st: I_IoHeartbeat, table: ir, index: 3, desc: "RIO-901 heartbeat counter, watched by tonIoWd (IO_COMM alarm)"}
+  - {st: I_LoopIn, table: ir, index: 2, desc: "Latency test word written by the test bench"}
+  - {st: Q_LoopOut, table: hr, index: 1, desc: "Latency test word echoed by the PLC"}
+
+# Loop sheets: one per loop number that has wired I/O.
+loop_sheets:
+  - {loop: "101", title: "BELT SPEED CONTROL LOOP"}
+  - {loop: "102", title: "CONVEYOR DRIVE M-101 RUN, FEEDBACK AND OVERLOAD"}
+  - {loop: "201", title: "WEIGHT MEASUREMENT AND CLASSIFICATION"}
+  - {loop: "301", title: "PHOTO-EYE AT INFEED"}
+  - {loop: "302", title: "PHOTO-EYE AT WEIGH PLATFORM"}
+  - {loop: "303", title: "PHOTO-EYE AT PUSHER"}
+  - {loop: "304", title: "PHOTO-EYE AT BELT END"}
+  - {loop: "305", title: "REJECT CHUTE CONFIRM"}
+  - {loop: "401", title: "REJECT PUSHER VALVE AND END POSITIONS"}
+  - {loop: "403", title: "INSTRUMENT AIR PRESSURE LOW"}
+  - {loop: "501", title: "E-STOP SAFETY RELAY STATUS"}
+  - {loop: "502", title: "GUARD DOOR SWITCH"}
+  - {loop: "503", title: "START PUSH BUTTON"}
+  - {loop: "504", title: "STOP PUSH BUTTON"}
+  - {loop: "505", title: "RESET PUSH BUTTON"}
+  - {loop: "506", title: "STACK LIGHT"}
+  - {loop: "507", title: "HORN"}
+  - {loop: "601", title: "FEEDER RELEASE"}
+
+# Interlocks. "terms" must equal the terms of the ST expression for st_var,
+# read from the PLC program; each term names the instrument or condition.
+interlocks:
+  - id: I-1
+    name: Run permissive, belt drive and feeder
+    sheet: CW-PID-001
+    st_var: RunPermissive
+    terms:
+      I_EStopOk: XS-501 E-stop chain healthy
+      I_GuardClosed: ZS-502 guard closed
+      IoOk: RIO-901 heartbeat alive
+      TripActive: no trip alarm active
+    acts_on:
+      - {tag: XY-102, via: drvM1}
+      - {tag: XY-601, via: Q_FeederRel}
+  - id: I-2
+    name: Auto start permissive
+    sheet: CW-PID-003
+    st_var: StartPermissive
+    terms:
+      RunPermissive: I-1 run permissive
+      AutoMode: auto mode selected
+      I_AirOk: PSL-403 air pressure healthy
+      I_PbStop: HS-504 stop button released
+      drvM1.Faulted: M-101 drive not faulted
+      divPusher.Fault: CY-401 pusher not faulted
+    acts_on:
+      - {tag: HS-503, via: StartReq}
+  - id: I-3
+    name: Pusher permissive
+    sheet: CW-PID-002
+    st_var: DivPermissive
+    terms:
+      I_AirOk: PSL-403 air pressure healthy
+      I_EStopOk: XS-501 E-stop chain healthy
+      IoOk: RIO-901 heartbeat alive
+      TripActive: no trip alarm active
+    acts_on:
+      - {tag: XV-401, via: divPusher}
+  - id: I-4
+    name: Hardwired E-stop (safety relay, independent of the PLC)
+    sheet: CW-PID-003
+    hardwired: true
+    causes: [HS-501]
+    acts_on:
+      - {tag: VFD-101, via: power removal}
+      - {tag: XV-401, via: power removal}
+
+# Alarm priority and the instrument each alarm belongs to. The alarm set,
+# bits, trip/warning class, latching and delays come from cell/tags.py and
+# the PLC program; the checker fails if they differ.
+alarms:
+  ESTOP: {tag: XS-501, priority: High}
+  GUARD_OPEN: {tag: ZS-502, priority: High}
+  M1_OVERLOAD: {tag: ISH-102, priority: High}
+  M1_FEEDBACK: {tag: YS-102, priority: High}
+  JAM: {tag: C-101, priority: High}
+  PE_FAULT: {tag: [YS-301, YS-302, YS-303, YS-304], priority: High}
+  WEIGHT_SIGNAL: {tag: WT-201, priority: Medium}
+  SPEED_SIGNAL: {tag: ST-101, priority: Medium}
+  DIVERTER: {tag: ZSH-401, priority: High}
+  AIR_LOW: {tag: PSL-403, priority: High}
+  REJECT_NOT_CONFIRMED: {tag: YS-305, priority: High}
+  IO_COMM: {tag: RIO-901, priority: High}
+  SPEED_DEVIATION: {tag: SIC-101, priority: Medium}
+  NO_PRODUCT: {tag: XY-601, priority: Low}
