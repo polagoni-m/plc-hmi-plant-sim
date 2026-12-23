@@ -549,7 +549,7 @@ $SPLINESEGS
   9
 $HANDSEED
   5
-255
+257
   9
 $SURFTAB1
  70
@@ -3061,7 +3061,7 @@ ACAD
   0
 APPID
   5
-252
+254
 330
 3
 100
@@ -3075,7 +3075,7 @@ HATCHBACKGROUNDCOLOR
   0
 APPID
   5
-253
+255
 330
 3
 100
@@ -15521,7 +15521,7 @@ AcDbEntity
   8
 ILK
   0
-LWPOLYLINE
+LINE
   5
 20C
 330
@@ -15529,25 +15529,25 @@ LWPOLYLINE
 100
 AcDbEntity
   8
-SIG_DATA
+SIG_ELEC
 370
 25
 100
-AcDbPolyline
- 90
-2
- 70
-0
+AcDbLine
  10
 202.0
  20
 240.0
- 10
-226.0
- 20
+ 30
+0.0
+ 11
+205.0
+ 21
 240.0
+ 31
+0.0
   0
-CIRCLE
+LINE
   5
 20D
 330
@@ -15555,19 +15555,25 @@ CIRCLE
 100
 AcDbEntity
   8
-SIG_DATA
+SIG_ELEC
+370
+25
 100
-AcDbCircle
+AcDbLine
  10
-206.0
+206.6
  20
 240.0
  30
 0.0
- 40
-0.8
+ 11
+209.6
+ 21
+240.0
+ 31
+0.0
   0
-CIRCLE
+LINE
   5
 20E
 330
@@ -15575,19 +15581,25 @@ CIRCLE
 100
 AcDbEntity
   8
-SIG_DATA
+SIG_ELEC
+370
+25
 100
-AcDbCircle
+AcDbLine
  10
-214.0
+211.2
  20
 240.0
  30
 0.0
- 40
-0.8
+ 11
+214.2
+ 21
+240.0
+ 31
+0.0
   0
-CIRCLE
+LINE
   5
 20F
 330
@@ -15595,19 +15607,25 @@ CIRCLE
 100
 AcDbEntity
   8
-SIG_DATA
+SIG_ELEC
+370
+25
 100
-AcDbCircle
+AcDbLine
  10
-222.0
+215.8
  20
 240.0
  30
 0.0
- 40
-0.8
+ 11
+218.8
+ 21
+240.0
+ 31
+0.0
   0
-SOLID
+LINE
   5
 210
 330
@@ -15615,7 +15633,59 @@ SOLID
 100
 AcDbEntity
   8
-SIG_DATA
+SIG_ELEC
+370
+25
+100
+AcDbLine
+ 10
+220.4
+ 20
+240.0
+ 30
+0.0
+ 11
+223.4
+ 21
+240.0
+ 31
+0.0
+  0
+LINE
+  5
+211
+330
+17
+100
+AcDbEntity
+  8
+SIG_ELEC
+370
+25
+100
+AcDbLine
+ 10
+225.0
+ 20
+240.0
+ 30
+0.0
+ 11
+226.0
+ 21
+240.0
+ 31
+0.0
+  0
+SOLID
+  5
+212
+330
+17
+100
+AcDbEntity
+  8
+SIG_ELEC
 100
 AcDbTrace
  10
@@ -15645,7 +15715,7 @@ AcDbTrace
   0
 LWPOLYLINE
   5
-211
+213
 330
 17
 100
@@ -15675,7 +15745,7 @@ AcDbPolyline
   0
 CIRCLE
   5
-212
+214
 330
 17
 100
@@ -15695,7 +15765,7 @@ AcDbCircle
   0
 CIRCLE
   5
-213
+215
 330
 17
 100
@@ -15715,7 +15785,7 @@ AcDbCircle
   0
 CIRCLE
   5
-214
+216
 330
 17
 100
@@ -15735,7 +15805,7 @@ AcDbCircle
   0
 CIRCLE
   5
-215
+217
 330
 17
 100
@@ -15755,7 +15825,7 @@ AcDbCircle
   0
 CIRCLE
   5
-216
+218
 330
 17
 100
@@ -15775,7 +15845,7 @@ AcDbCircle
   0
 CIRCLE
   5
-217
+219
 330
 17
 100
@@ -15795,7 +15865,7 @@ AcDbCircle
   0
 CIRCLE
   5
-218
+21A
 330
 17
 100
@@ -15815,7 +15885,7 @@ AcDbCircle
   0
 CIRCLE
   5
-219
+21B
 330
 17
 100
@@ -15835,7 +15905,7 @@ AcDbCircle
   0
 CIRCLE
   5
-21A
+21C
 330
 17
 100
@@ -15855,7 +15925,7 @@ AcDbCircle
   0
 CIRCLE
   5
-21B
+21D
 330
 17
 100
@@ -15875,7 +15945,7 @@ AcDbCircle
   0
 CIRCLE
   5
-21C
+21E
 330
 17
 100
@@ -15895,7 +15965,7 @@ AcDbCircle
   0
 CIRCLE
   5
-21D
+21F
 330
 17
 100
@@ -15915,7 +15985,7 @@ AcDbCircle
   0
 CIRCLE
   5
-21E
+220
 330
 17
 100
@@ -15935,7 +16005,7 @@ AcDbCircle
   0
 CIRCLE
   5
-21F
+221
 330
 17
 100
@@ -15955,7 +16025,7 @@ AcDbCircle
   0
 CIRCLE
   5
-220
+222
 330
 17
 100
@@ -15975,7 +16045,7 @@ AcDbCircle
   0
 CIRCLE
   5
-221
+223
 330
 17
 100
@@ -15995,7 +16065,7 @@ AcDbCircle
   0
 CIRCLE
   5
-222
+224
 330
 17
 100
@@ -16015,7 +16085,7 @@ AcDbCircle
   0
 CIRCLE
   5
-223
+225
 330
 17
 100
@@ -16035,7 +16105,7 @@ AcDbCircle
   0
 CIRCLE
   5
-224
+226
 330
 17
 100
@@ -16055,7 +16125,7 @@ AcDbCircle
   0
 CIRCLE
   5
-225
+227
 330
 17
 100
@@ -16075,7 +16145,7 @@ AcDbCircle
   0
 CIRCLE
   5
-226
+228
 330
 17
 100
@@ -16095,7 +16165,7 @@ AcDbCircle
   0
 CIRCLE
   5
-227
+229
 330
 17
 100
@@ -16115,7 +16185,7 @@ AcDbCircle
   0
 CIRCLE
   5
-228
+22A
 330
 17
 100
@@ -16135,7 +16205,7 @@ AcDbCircle
   0
 CIRCLE
   5
-229
+22B
 330
 17
 100
@@ -16155,7 +16225,7 @@ AcDbCircle
   0
 CIRCLE
   5
-22A
+22C
 330
 17
 100
@@ -16175,7 +16245,7 @@ AcDbCircle
   0
 CIRCLE
   5
-22B
+22D
 330
 17
 100
@@ -16195,7 +16265,7 @@ AcDbCircle
   0
 CIRCLE
   5
-22C
+22E
 330
 17
 100
@@ -16215,7 +16285,7 @@ AcDbCircle
   0
 CIRCLE
   5
-22D
+22F
 330
 17
 100
@@ -16235,7 +16305,7 @@ AcDbCircle
   0
 CIRCLE
   5
-22E
+230
 330
 17
 100
@@ -16255,7 +16325,7 @@ AcDbCircle
   0
 CIRCLE
   5
-22F
+231
 330
 17
 100
@@ -16275,7 +16345,7 @@ AcDbCircle
   0
 CIRCLE
   5
-230
+232
 330
 17
 100
@@ -16295,7 +16365,7 @@ AcDbCircle
   0
 CIRCLE
   5
-231
+233
 330
 17
 100
@@ -16315,7 +16385,7 @@ AcDbCircle
   0
 CIRCLE
   5
-232
+234
 330
 17
 100
@@ -16335,7 +16405,7 @@ AcDbCircle
   0
 CIRCLE
   5
-233
+235
 330
 17
 100
@@ -16355,7 +16425,7 @@ AcDbCircle
   0
 CIRCLE
   5
-234
+236
 330
 17
 100
@@ -16375,7 +16445,7 @@ AcDbCircle
   0
 CIRCLE
   5
-235
+237
 330
 17
 100
@@ -16395,7 +16465,7 @@ AcDbCircle
   0
 CIRCLE
   5
-236
+238
 330
 17
 100
@@ -16415,7 +16485,7 @@ AcDbCircle
   0
 CIRCLE
   5
-237
+239
 330
 17
 100
@@ -16435,7 +16505,7 @@ AcDbCircle
   0
 CIRCLE
   5
-238
+23A
 330
 17
 100
@@ -16455,7 +16525,7 @@ AcDbCircle
   0
 CIRCLE
   5
-239
+23B
 330
 17
 100
@@ -16475,7 +16545,7 @@ AcDbCircle
   0
 CIRCLE
   5
-23A
+23C
 330
 17
 100
@@ -16495,7 +16565,7 @@ AcDbCircle
   0
 CIRCLE
   5
-23B
+23D
 330
 17
 100
@@ -16515,7 +16585,7 @@ AcDbCircle
   0
 CIRCLE
   5
-23C
+23E
 330
 17
 100
@@ -16535,7 +16605,7 @@ AcDbCircle
   0
 CIRCLE
   5
-23D
+23F
 330
 17
 100
@@ -16555,7 +16625,7 @@ AcDbCircle
   0
 CIRCLE
   5
-23E
+240
 330
 17
 100
@@ -16575,7 +16645,7 @@ AcDbCircle
   0
 SOLID
   5
-23F
+241
 330
 17
 100
@@ -16611,7 +16681,7 @@ AcDbTrace
   0
 TEXT
   5
-240
+242
 330
 17
 100
@@ -16645,7 +16715,7 @@ AcDbText
   0
 TEXT
   5
-241
+243
 330
 17
 100
@@ -16681,7 +16751,7 @@ AcDbText
   0
 TEXT
   5
-242
+244
 330
 17
 100
@@ -16717,7 +16787,7 @@ AcDbText
   0
 TEXT
   5
-243
+245
 330
 17
 100
@@ -16753,7 +16823,7 @@ AcDbText
   0
 TEXT
   5
-244
+246
 330
 17
 100
@@ -16789,7 +16859,7 @@ AcDbText
   0
 TEXT
   5
-245
+247
 330
 17
 100
@@ -16827,7 +16897,7 @@ AcDbText
   0
 TEXT
   5
-246
+248
 330
 17
 100
@@ -16863,7 +16933,7 @@ AcDbText
   0
 TEXT
   5
-247
+249
 330
 17
 100
@@ -16897,7 +16967,7 @@ AcDbText
   0
 TEXT
   5
-248
+24A
 330
 17
 100
@@ -16931,7 +17001,7 @@ AcDbText
   0
 TEXT
   5
-249
+24B
 330
 17
 100
@@ -16965,7 +17035,7 @@ AcDbText
   0
 TEXT
   5
-24A
+24C
 330
 17
 100
@@ -16999,7 +17069,7 @@ AcDbText
   0
 TEXT
   5
-24B
+24D
 330
 17
 100
@@ -17033,7 +17103,7 @@ AcDbText
   0
 TEXT
   5
-24C
+24E
 330
 17
 100
@@ -17067,7 +17137,7 @@ AcDbText
   0
 TEXT
   5
-24D
+24F
 330
 17
 100
@@ -17101,7 +17171,7 @@ AcDbText
   0
 TEXT
   5
-24E
+250
 330
 17
 100
@@ -17135,7 +17205,7 @@ AcDbText
   0
 TEXT
   5
-24F
+251
 330
 17
 100
@@ -17169,7 +17239,7 @@ AcDbText
   0
 TEXT
   5
-250
+252
 330
 17
 100
@@ -17203,7 +17273,7 @@ AcDbText
   0
 TEXT
   5
-251
+253
 330
 17
 100
@@ -18225,7 +18295,7 @@ CREATED_BY_EZDXF
   3
 WRITTEN_BY_EZDXF
 350
-254
+256
   0
 DICTIONARYVAR
   5
@@ -18241,7 +18311,7 @@ DictionaryVariables
   0
 DICTIONARYVAR
   5
-254
+256
 330
 2D
 100

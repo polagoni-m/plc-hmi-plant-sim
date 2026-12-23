@@ -6,6 +6,7 @@ written beside the bubbles come from instr/plant.yaml and the PLC program.
 
 from __future__ import annotations
 
+import math
 import textwrap
 
 from . import cad, symbols as sy
@@ -419,7 +420,7 @@ def sheet002(d, ctx):
     _bub(msp, d, "XV-401", 232, 240)
     sy.signal(msp, [(238, 240), (xv, 240), (xv, 214)], "elec", arrow_end=True)
     sy.interlock(msp, "I-3", 195, 240)
-    sy.signal(msp, [(202, 240), (226, 240)], "data", arrow_end=True)
+    sy.signal(msp, [(202, 240), (226, 240)], "elec", arrow_end=True)
     sy.signal(msp, [(540, 262), (195, 262), (195, 247)], "data", arrow_end=True)
     _side(msp, "EXTEND REQUEST (STEP 70, PURGE) AND REJECT REQUEST FROM WY-201 (CW-PID-001)", 330, 266, 2.2)
     _side(msp, "I-3 PUSHER PERMISSIVE: PSL-403, XS-501,", 120, 250, 2.2, MR)
@@ -515,7 +516,11 @@ def sheet003(d, ctx):
     for x in (70, 115, 160, 210):
         sy.signal(msp, [(x, 374), (x, 355)], "elec")
     sy.signal(msp, [(95, 450), (230, 450)], "elec")
-    sy.signal(msp, [(105, 450), (105, 330), (120, 330), (120, 261)], "elec", arrow_end=True)
+    # HS-503 drop to RIO-901 with a line jump over the lamp bus at y = 355
+    sy.signal(msp, [(105, 450), (105, 358)], "elec")
+    cad.pline(msp, [(105 + 3 * math.cos(math.radians(a)), 355 + 3 * math.sin(math.radians(a)))
+                    for a in range(90, -91, -15)], "SIG_ELEC", lineweight=25)
+    sy.signal(msp, [(105, 352), (105, 330), (120, 330), (120, 261)], "elec", arrow_end=True)
     sy.signal(msp, [(60, 355), (215, 355)], "elec")
     sy.signal(msp, [(140, 261), (140, 355)], "elec")
     _side(msp, "DI", 108, 300, 2.2)
@@ -530,7 +535,7 @@ def sheet003(d, ctx):
     sy.signal(msp, [(494, 195), (407, 195)], "data", arrow_end=True)
     sy.signal(msp, [(393, 195), (330, 195), (330, 239)], "data", arrow_end=True)
     ilk = next(i for i in d["interlocks"] if i["id"] == "I-2")
-    terms = ", ".join(ilk["terms"].keys())
+    terms = " AND ".join(desc.upper() for desc in ilk["terms"].values())
     _side(msp, "I-2 AUTO START PERMISSIVE (START FROM HS-503 OR HS-510):", 360, 180, 2.2)
     for k, ln in enumerate(textwrap.wrap(terms, 60)):
         _side(msp, ln, 360, 175 - 5 * k, 2.2)

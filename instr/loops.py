@@ -82,7 +82,12 @@ def _row(msp, d, ctx, w, ins, yc):
     cad.text(msp, f"SLOT {w.slot} {w.io_type} CH{w.ch}", 286, yc + 8, 1.9, "TEXT", MID)
     cad.text(msp, w.card, 286, yc - 9, 1.6, "TEXT", MID)
     # PLC
-    sy.signal(msp, [(292, yc), (338, yc)], "data", arrow_end=io["type"] in ("AI", "DI"))
+    # signal direction: inputs towards the PLC, outputs (AO / DO) towards the plant
+    if io["type"] in ("AI", "DI"):
+        sy.signal(msp, [(292, yc), (338, yc)], "data", arrow_end=True)
+    else:
+        sy.signal(msp, [(338, yc), (292, yc)], "data", arrow_end=True)
+        sy.arrow(msp, (70, yc + 3), (64, yc + 3), "SIG_ELEC", 2.2)
     cad.text(msp, w.st, 341, yc + 3, 2.2, "TEXT", ML)
     cad.text(msp, w.address, 341, yc - 3, 2.2, "TEXT", ML)
     if ins["loc"] == "plc":
