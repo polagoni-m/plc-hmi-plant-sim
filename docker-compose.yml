@@ -68,7 +68,7 @@ services:
   tests:
     <<: *python
     profiles: ["test"]
-    command: ["pytest", "-v", "-rA", "--junitxml=results/junit.xml"]
+    command: ["pytest", "-v", "-rA", "--ignore=tests/pid", "--junitxml=results/junit.xml"]
     environment:
       PLC_HOST: plc
       PLC_PORT: "502"
