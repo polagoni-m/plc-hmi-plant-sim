@@ -1,0 +1,32 @@
+cable,kind,cores,from,to,tag
+C-ST101,branch,"1 pr x 1.0 mm2, individually shielded",ST-101 1+/2-,JB-101:X2:1/2,ST-101
+C-SY101,branch,"1 pr x 1.0 mm2, individually shielded",VFD-101 AI1/AGND,CP-101:X2:1/2,SY-101
+C-XY102,branch,2 x 1.0 mm2,VFD-101 DI1/DCOM,CP-101:X1:1/2,XY-102
+C-YS102,branch,2 x 1.0 mm2,VFD-101 RO1A/RO1C,CP-101:X1:3/4,YS-102
+C-ISH102,branch,2 x 1.0 mm2,ISH-102 95/96,CP-101:X1:5/6,ISH-102
+C-WT201,branch,"1 pr x 1.0 mm2, individually shielded",WT-201 1+/2-,JB-101:X2:3/4,WT-201
+C-YS301,branch,2 x 1.0 mm2,YS-301 BN/BK,JB-102:X1:1/2,YS-301
+C-YS302,branch,2 x 1.0 mm2,YS-302 BN/BK,JB-102:X1:3/4,YS-302
+C-YS303,branch,2 x 1.0 mm2,YS-303 BN/BK,JB-102:X1:5/6,YS-303
+C-YS304,branch,2 x 1.0 mm2,YS-304 BN/BK,JB-102:X1:7/8,YS-304
+C-YS305,branch,2 x 1.0 mm2,YS-305 BN/BK,JB-103:X1:7/8,YS-305
+C-XV401,branch,2 x 1.0 mm2,XV-401 A1/A2,JB-103:X1:1/2,XV-401
+C-ZSH401,branch,2 x 1.0 mm2,ZSH-401 BN/BK,JB-103:X1:3/4,ZSH-401
+C-ZSL401,branch,2 x 1.0 mm2,ZSL-401 BN/BK,JB-103:X1:5/6,ZSL-401
+C-PSL403,branch,2 x 1.0 mm2,PSL-403 1/4,JB-103:X1:9/10,PSL-403
+C-XS501,branch,2 x 1.0 mm2,SR-501 13/14,CP-101:X1:7/8,XS-501
+C-ZS502,branch,2 x 1.0 mm2,ZS-502 13/14,JB-102:X1:9/10,ZS-502
+C-HS503,branch,2 x 1.0 mm2,HS-503 13/14,LCS-501:X1:1/2,HS-503
+C-HS504,branch,2 x 1.0 mm2,HS-504 11/12,LCS-501:X1:3/4,HS-504
+C-HS505,branch,2 x 1.0 mm2,HS-505 13/14,LCS-501:X1:5/6,HS-505
+C-YL506G,branch,2 x 1.0 mm2,YL-506G X1/X0,LCS-501:X1:7/8,YL-506G
+C-YL506A,branch,2 x 1.0 mm2,YL-506A X2/X0,LCS-501:X1:9/10,YL-506A
+C-YL506R,branch,2 x 1.0 mm2,YL-506R X3/X0,LCS-501:X1:11/12,YL-506R
+C-XA507,branch,2 x 1.0 mm2,XA-507 1+/2-,LCS-501:X1:13/14,XA-507
+C-XY601,branch,2 x 1.0 mm2,XY-601 A1/A2,JB-102:X1:11/12,XY-601
+MC-CP101-A,multicore,"4 pr x 1.0 mm2, individual + overall shield",CP-101,MC-901,"pairs used 1, spare 3"
+MC-CP101-D,multicore,"8 pr x 1.0 mm2, overall shield",CP-101,MC-901,"pairs used 1,2,3,4, spare 4"
+MC-JB101-A,multicore,"4 pr x 1.0 mm2, individual + overall shield",JB-101,MC-901,"pairs used 1,2, spare 2"
+MC-JB102-D,multicore,"8 pr x 1.0 mm2, overall shield",JB-102,MC-901,"pairs used 1,2,3,4,5,6, spare 2"
+MC-JB103-D,multicore,"8 pr x 1.0 mm2, overall shield",JB-103,MC-901,"pairs used 1,2,3,4,5, spare 3"
+MC-LCS501-D,multicore,"8 pr x 1.0 mm2, overall shield",LCS-501,MC-901,"pairs used 1,2,3,4,5,6,7, spare 1"
