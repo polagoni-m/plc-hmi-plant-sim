@@ -1,0 +1,132 @@
+{
+ "passed": 18,
+ "total": 18,
+ "checks": [
+  {
+   "id": "C01",
+   "check": "Instrument index: tags valid, unique, loop column matches the tag.",
+   "items": 35,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C02",
+   "check": "P&IDs -> index: every drawn bubble is in the index, and drawn only once.",
+   "items": 35,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C03",
+   "check": "Index -> P&IDs: every instrument is drawn on the sheet the index names.",
+   "items": 35,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C04",
+   "check": "Bubble symbol (plant / local panel / inside panel / PLC) matches the index location.",
+   "items": 67,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C05",
+   "check": "Equipment tags and line numbers drawn on their sheets; line list matches the drawings.",
+   "items": 17,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C06",
+   "check": "Interlock diamonds: each defined interlock drawn once, on its sheet; none undefined.",
+   "items": 4,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C07",
+   "check": "Loop sheets <-> index: each loop with wiring has a sheet showing exactly its members.",
+   "items": 18,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C08",
+   "check": "Loop sheet connection tables <-> I/O list: terminals, cables, card, tag and address agree.",
+   "items": 25,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C09",
+   "check": "I/O list <-> instrument index; no duplicate address, channel, terminal, pair or cable.",
+   "items": 25,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C10",
+   "check": "I/O list -> PLC program: each point declared AT the same address with the right type.",
+   "items": 28,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C11",
+   "check": "PLC program -> I/O list: no hardware I/O variable without an I/O list entry.",
+   "items": 28,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C12",
+   "check": "I/O list <-> remote I/O map used by the plant model and the HMI (cell/iomap.py).",
+   "items": 28,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C13",
+   "check": "HMI tags of each instrument exist in cell/tags.py and at the same %MW in the PLC program.",
+   "items": 24,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C14",
+   "check": "PLC function blocks named in the index exist; AI ranges = ST scaling = iomap full scale.",
+   "items": 3,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C15",
+   "check": "Alarm set, bits and trip class agree: plant.yaml, alarm list, cell/tags.py, PLC program.",
+   "items": 14,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C16",
+   "check": "Interlock terms in plant.yaml = terms of the ST expression; outputs really use them.",
+   "items": 4,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C17",
+   "check": "Committed lists, matrix and narrative equal a fresh build from plant.yaml and the PLC program.",
+   "items": 11,
+   "ok": true,
+   "errors": []
+  },
+  {
+   "id": "C18",
+   "check": "Signal type, card, channel range and cable class agree for every I/O point.",
+   "items": 25,
+   "ok": true,
+   "errors": []
+  }
+ ]
+}
