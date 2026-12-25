@@ -14,7 +14,7 @@ desktop OS: these are not hard real-time figures.
 | Task wake-up latency, max over all scans | 20625 us |
 | Remote I/O round trip (n=500) p50 / p95 / p99 / max | 20.405 / 29.145 / 35.159 / 55.548 ms |
 | PE_DIVERT input -> pusher output (n=8) p50 / max | 28.133 / 50.178 ms |
-| E-stop input -> run output off (n=20) p50 / max | 17.2 / 24.262 ms |
+| E-stop input -> run output off, while jogging in manual mode (n=20) p50 / max | 17.2 / 24.262 ms |
 | HMI command write -> consumed by PLC (n=200) p50 / p99 | 4.903 / 5.957 ms |
 | Speed step 400 -> 700 mm/s: rise 10-90 % | 0.876 s |
 | Speed step: overshoot / settling (2 %) | 2.67 % / 1.321 s |

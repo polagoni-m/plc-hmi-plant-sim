@@ -294,7 +294,7 @@ def write_md(out: Path, res: dict) -> None:
         f"| Task wake-up latency, max over all scans | {sc['wakeup_latency_us_max_all_scans']} us |",
         f"| Remote I/O round trip (n={lb['n']}) p50 / p95 / p99 / max | {lb['p50']} / {lb['p95']} / {lb['p99']} / {lb['max']} ms |",
         f"| PE_DIVERT input -> pusher output (n={ev['pe_divert_to_extend_ms']['n']}) p50 / max | {ev['pe_divert_to_extend_ms']['p50']} / {ev['pe_divert_to_extend_ms']['max']} ms |",
-        f"| E-stop input -> run output off (n={ev['estop_to_motor_off_ms']['n']}) p50 / max | {ev['estop_to_motor_off_ms']['p50']} / {ev['estop_to_motor_off_ms']['max']} ms |",
+        f"| E-stop input -> run output off, while jogging in manual mode (n={ev['estop_to_motor_off_ms']['n']}) p50 / max | {ev['estop_to_motor_off_ms']['p50']} / {ev['estop_to_motor_off_ms']['max']} ms |",
         f"| HMI command write -> consumed by PLC (n={hm['n']}) p50 / p99 | {hm['p50']} / {hm['p99']} ms |",
         f"| Speed step {st['sp_from_mm_s']} -> {st['sp_to_mm_s']} mm/s: rise 10-90 % | {st['rise_time_10_90_s']} s |",
         f"| Speed step: overshoot / settling (2 %) | {st['overshoot_pct']} % / {st['settling_time_2pct_s']} s |",

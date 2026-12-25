@@ -141,8 +141,11 @@ $\tau_{coast} = 0.15$ s. The load cell is first order with $\tau = 0.02$ s.
 - OpenPLC runs as a Linux process in Docker on a desktop under WSL2. There is no hard real-time
   guarantee; max values are worst cases seen in one window, not bounds.
 - Timing tails depend on host load. The recorded run was made with other heavy jobs on the same
-  machine; the README notes max wake-up latency from 1.5 ms (quiet host) to 20.6 ms (busy host).
+  machine; the README notes max wake-up latency from 1.4 to 20.6 ms over three runs.
 - Some latency samples are small: PE_DIVERT to pusher n = 8, E-stop reaction n = 20.
+- The E-stop reaction was measured while jogging in manual mode, not during automatic sorting.
+- The timings were measured before Stop was added to the manual functions and got its own command
+  word, a few Boolean operations per scan, and were not measured again after that change.
 - The E-stop logic is not safety-rated. The plant models a hardwired safety relay that cuts drive
   and valve power by itself, but the simulation is not safety evidence.
 - Modbus TCP has no authentication or encryption; acceptable only on an isolated cell network.
@@ -163,7 +166,7 @@ Tests: `docker compose run --rm tests`.
 | Wake-up latency p50 / p99 / max (all scans) | 32 / 2939.9 / 20625 us | `measure_scan` | [results/benchmark.json](../results/benchmark.json) |
 | Remote I/O round trip p50 / p95 / p99 / max (n=500) | 20.405 / 29.145 / 35.159 / 55.548 ms | `measure_loopback` | [results/BENCHMARK.md](../results/BENCHMARK.md), [results/io_loopback_ms.csv](../results/io_loopback_ms.csv) |
 | PE_DIVERT to pusher output p50 / max (n=8) | 28.133 / 50.178 ms | [bench/measure.py](../bench/measure.py) | [results/BENCHMARK.md](../results/BENCHMARK.md) |
-| E-stop input to drive off p50 / max (n=20) | 17.2 / 24.262 ms | `measure_estop_reaction` | [results/BENCHMARK.md](../results/BENCHMARK.md) |
+| E-stop input to drive off while jogging in manual mode, p50 / max (n=20) | 17.2 / 24.262 ms | `measure_estop_reaction` | [results/BENCHMARK.md](../results/BENCHMARK.md) |
 | HMI command to PLC p50 / p99 (n=200) | 4.903 / 5.957 ms | `measure_hmi` | [results/BENCHMARK.md](../results/BENCHMARK.md) |
 | Speed step 400 to 700 mm/s | rise 0.876 s, settling 1.321 s, SSE 0.63 mm/s | `measure_speed_step` | [results/benchmark.json](../results/benchmark.json), [results/speed_step.csv](../results/speed_step.csv) |
 | Throughput at 500 mm/s | 20 items/min | `measure_scan` | [results/benchmark.json](../results/benchmark.json) |
