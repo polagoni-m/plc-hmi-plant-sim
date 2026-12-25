@@ -20,7 +20,7 @@ and I/O latency.
 25 wired I/O points (15 DI, 7 DO, 2 AI, 1 AO) plus 3 remote I/O node registers, 4 interlocks,
 14 alarms with a cause-and-effect matrix, and an 18-point consistency check that passes on every
 build.** Everything is produced by one script from one data file
-([instr/plant.yaml](instr/plant.yaml)) and the PLC program itself, and 35 tests prove the check
+([instr/plant.yaml](instr/plant.yaml)) and the PLC program itself, and 36 tests prove the check
 catches a broken link.
 
 | Output | Where |
@@ -36,7 +36,7 @@ catches a broken link.
 - **No drift from the code.** Setpoints, timers, PI tuning (Kp 0.08, Ti 0.3 s), alarm delays,
   the trip mask and the interlock expressions are read from `plc/st/*.st` at build time. The
   cause-and-effect matrix is computed from `RunPermissive`, `StartPermissive`, `DivPermissive`,
-  the `FB_Alarm` calls and the lamp / horn logic.
+  `ManPermissive`, the `FB_Alarm` calls and the lamp / horn logic.
 - **Consistency check** (`python -m instr.qa`): reads the bubbles, interlock diamonds, equipment
   tags and line numbers back out of the P&ID DXFs and the connection tables out of the loop-sheet
   DXFs, then cross-checks them against the instrument index, the I/O list, the `AT` addresses in

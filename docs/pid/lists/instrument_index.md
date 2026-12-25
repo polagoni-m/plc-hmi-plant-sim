@@ -37,5 +37,5 @@ Built from instr/plant.yaml by `python -m instr.build`.
 | YL-506A | 506 | Stack light amber, alarm | Stack light module | Local station, accessible |  |  | 24 VDC | DO | Q_LampAmber | %QX100.4 | S2 CH4 | LCS-501 | CW-PID-003 | CW-LD-506 |  | H_Status:lamp_amber |
 | YL-506R | 506 | Stack light red, trip | Stack light module | Local station, accessible |  |  | 24 VDC | DO | Q_LampRed | %QX100.5 | S2 CH5 | LCS-501 | CW-PID-003 | CW-LD-506 |  | H_Status:lamp_red |
 | XA-507 | 507 | Horn, start-up warning and trip alarm (X = horn) | Horn, 24 VDC | Local station, accessible |  |  | 24 VDC | DO | Q_Horn | %QX100.6 | S2 CH6 | LCS-501 | CW-PID-003 | CW-LD-507 |  | H_Status:horn |
-| HS-510 | 510 | HMI operator commands (start, stop, cycle stop, reset, ack, mode, jog) | HMI command word | PLC function on HMI |  |  |  |  |  |  |  |  | CW-PID-003 |  |  | H_Cmd H_Jog H_AckMask H_Mode |
+| HS-510 | 510 | HMI operator commands (start, stop, cycle stop, reset, ack, mode, jog) | HMI command words | PLC function on HMI |  |  |  |  |  |  |  |  | CW-PID-003 |  |  | H_Cmd H_StopCmd H_Jog H_AckMask H_Mode |
 | XY-601 | 601 | Feeder release solenoid (one item per pulse) | Solenoid, 24 VDC | Plant mounted |  |  | 24 VDC | DO | Q_FeederRel | %QX100.2 | S2 CH2 | JB-102 | CW-PID-001 | CW-LD-601 | 1 = release pulse; de-energised = hold |  |

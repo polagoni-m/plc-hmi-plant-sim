@@ -173,6 +173,7 @@ EFFECTS = [
     ("FEED", "Feeder inhibited (XY-601 off)"),
     ("PUSH", "Pusher retracted (XV-401 off)"),
     ("START", "Auto start blocked"),
+    ("MANUAL", "Manual jog and feed off, pusher valve off and no new stroke"),
     ("RED", "Red lamp YL-506R"),
     ("HORN", "Horn XA-507 until ack"),
     ("AMBER", "Amber lamp YL-506A"),
@@ -228,6 +229,12 @@ def cause_effect(d, st, tags):
     _check("UnackTrip" in _ids(st.assigns["Horn"]), "horn on UnackTrip")
     _check({"AlmUnack", "AlmActive"} <= _ids(st.assigns["Q_LampAmber"]), "amber lamp on alarms")
     stop_terms = _ids(st.assigns["StopReq"])
+    # manual functions: only in step 0 (so not in FAULTED) and not with a stop request
+    man = st.assigns["ManPermissive"]
+    _check("SeqStep = 0" in man and "NOT StopReq" in man, "ManPermissive = step 0 and no stop request")
+    _check("ManPermissive" in _ids(st.assigns["JogActive"]), "jog uses ManPermissive")
+    _check("ManPermissive" in _ids(st.calls["tpFeedOne"].args["IN"]), "manual feed uses ManPermissive")
+    _check(st.statement_with("NOT ManPermissive", "ManDivert := FALSE") is not None, "manual pusher uses ManPermissive")
 
     rows = []
     for a in tags.ALARMS:
@@ -235,7 +242,7 @@ def cause_effect(d, st, tags):
         is_trip = bool(trip_mask >> a.bit & 1)
         cells = {k: "" for k, _ in EFFECTS}
         if is_trip:
-            cells["FAULTED"] = cells["RED"] = cells["HORN"] = "X"
+            cells["FAULTED"] = cells["RED"] = cells["HORN"] = cells["MANUAL"] = "X"
         cells["AMBER"] = "X"
         for col, pv in perms.items():
             for t, neg in _expand(st, pv):
@@ -259,7 +266,7 @@ def cause_effect(d, st, tags):
             row = next(r for r in rows if r["cause"].endswith(f"[{t}]"))
             row[col] = "X"
             if t in stop_terms:
-                row["STOPPED"] = "X"
+                row["STOPPED"] = row["MANUAL"] = "X"
     return rows
 
 

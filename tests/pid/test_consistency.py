@@ -159,6 +159,11 @@ def test_interlock_term_removed_from_plc(tmp_path):
     assert "C16" in bad and "C17" in bad  # documented terms and the C&E matrix are now wrong
 
 
+def test_stop_removed_from_manual_permissive(tmp_path):
+    st = st_copy(tmp_path, "(SeqStep = 0) AND NOT StopReq;", "(SeqStep = 0);")
+    assert "C17" in failed(qa.collect(st_dir=st))
+
+
 def test_setpoint_change_makes_documents_stale(tmp_path):
     st = st_copy(tmp_path, "T_JAM_BLOCKED  : TIME := T#1500ms", "T_JAM_BLOCKED  : TIME := T#2s")
     assert "C17" in failed(qa.collect(st_dir=st))

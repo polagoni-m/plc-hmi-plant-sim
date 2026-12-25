@@ -420,10 +420,10 @@ instruments:
     hmi: ["H_Status:horn"]
   - tag: HS-510
     service: HMI operator commands (start, stop, cycle stop, reset, ack, mode, jog)
-    type: HMI command word
+    type: HMI command words
     loc: plc
     sheet: CW-PID-003
-    hmi: [H_Cmd, H_Jog, H_AckMask, H_Mode]
+    hmi: [H_Cmd, H_StopCmd, H_Jog, H_AckMask, H_Mode]
   # ----------------------------------------------------------------- 6xx feeder
   - tag: XY-601
     service: Feeder release solenoid (one item per pulse)

@@ -70,4 +70,5 @@ def test_cause_effect_rows(data, st):
     assert rows["AIR_LOW"]["PUSH"] == "X" and rows["AIR_LOW"]["START"] == "X"
     assert rows["WEIGHT_SIGNAL"]["FAULTED"] == "" and rows["WEIGHT_SIGNAL"]["AMBER"] == "X"
     stop = next(r for r in rows.values() if "[I_PbStop]" in r["cause"])
-    assert stop["STOPPED"] == "X" and stop["START"] == "X"
+    assert stop["STOPPED"] == "X" and stop["START"] == "X" and stop["MANUAL"] == "X"
+    assert stop["FAULTED"] == ""

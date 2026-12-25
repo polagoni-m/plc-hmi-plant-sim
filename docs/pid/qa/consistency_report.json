@@ -89,7 +89,7 @@
   {
    "id": "C13",
    "check": "HMI tags of each instrument exist in cell/tags.py and at the same %MW in the PLC program.",
-   "items": 24,
+   "items": 25,
    "ok": true,
    "errors": []
   },

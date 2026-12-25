@@ -127,6 +127,10 @@ def render(d, st, tags) -> str:
       f"{_t(st.extra['jog_tof_s'])} off-delay stops the belt if the HMI stops writing.")
     a("- Manual pusher toggle and feed-one are allowed only in manual mode with the cell stopped. "
       "Jog, pusher and feeder still pass through I-1 and I-3.")
+    a(f"- Stop applies in manual mode: `ManPermissive := {st.assigns['ManPermissive']}`. A stop request "
+      "(HS-504 pressed, its wire broken, or HMI stop) stops the jog, cancels a feeder pulse and takes the "
+      "pusher request away, so the spring returns the pusher home. The jog button must be released before it "
+      "moves the belt again; pusher and feeder need a new command.")
     a("")
     a("## 5. Interlocks")
     a("")

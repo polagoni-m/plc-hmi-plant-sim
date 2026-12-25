@@ -54,6 +54,7 @@ Any trip alarm sends every step to 100. A stop request (HS-504 or HMI stop) send
 - Auto / manual is selected on the HMI (HS-510) and can change only in step 0 or 100.
 - Manual jog: hold-to-run at 30 % reference; the HMI refreshes the jog bit and a 300 ms off-delay stops the belt if the HMI stops writing.
 - Manual pusher toggle and feed-one are allowed only in manual mode with the cell stopped. Jog, pusher and feeder still pass through I-1 and I-3.
+- Stop applies in manual mode: `ManPermissive := (NOT AutoMode) AND (SeqStep = 0) AND NOT StopReq`. A stop request (HS-504 pressed, its wire broken, or HMI stop) stops the jog, cancels a feeder pulse and takes the pusher request away, so the spring returns the pusher home. The jog button must be released before it moves the belt again; pusher and feeder need a new command.
 
 ## 5. Interlocks
 
@@ -104,24 +105,24 @@ Hardwired: HS-501 opens the E-stop chain, SR-501 removes power from VFD-101 and 
 
 ## 6. Cause-and-effect matrix
 
-| Cause | Class | FAULTED | STOPPED | M101 | FEED | PUSH | START | RED | HORN | AMBER | POWER |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| ESTOP (XS-501) | trip | X |  | X | X | X | X | X | X | X | H |
-| GUARD_OPEN (ZS-502) | trip | X |  | X | X | X | X | X | X | X |  |
-| M1_OVERLOAD (ISH-102) | trip | X |  | X | X | X | X | X | X | X |  |
-| M1_FEEDBACK (YS-102) | trip | X |  | X | X | X | X | X | X | X |  |
-| JAM (C-101) | trip | X |  | X | X | X | X | X | X | X |  |
-| PE_FAULT (YS-30x) | trip | X |  | X | X | X | X | X | X | X |  |
-| WEIGHT_SIGNAL (WT-201) | warning |  |  |  |  |  |  |  |  | X |  |
-| SPEED_SIGNAL (ST-101) | warning |  |  |  |  |  |  |  |  | X |  |
-| DIVERTER (ZSH-401) | trip | X |  | X | X | X | X | X | X | X |  |
-| AIR_LOW (PSL-403) | trip | X |  | X | X | X | X | X | X | X |  |
-| REJECT_NOT_CONFIRMED (YS-305) | trip | X |  | X | X | X | X | X | X | X |  |
-| IO_COMM (RIO-901) | trip | X |  | X | X | X | X | X | X | X |  |
-| SPEED_DEVIATION (SIC-101) | warning |  |  |  |  |  |  |  |  | X |  |
-| NO_PRODUCT (XY-601) | warning |  |  |  |  |  |  |  |  | X |  |
-| NOT (auto mode selected) [AutoMode] | operator |  |  |  |  |  | X |  |  |  |  |
-| NOT (HS-504 stop button released) [I_PbStop] | operator |  | X |  |  |  | X |  |  |  |  |
+| Cause | Class | FAULTED | STOPPED | M101 | FEED | PUSH | START | MANUAL | RED | HORN | AMBER | POWER |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ESTOP (XS-501) | trip | X |  | X | X | X | X | X | X | X | X | H |
+| GUARD_OPEN (ZS-502) | trip | X |  | X | X | X | X | X | X | X | X |  |
+| M1_OVERLOAD (ISH-102) | trip | X |  | X | X | X | X | X | X | X | X |  |
+| M1_FEEDBACK (YS-102) | trip | X |  | X | X | X | X | X | X | X | X |  |
+| JAM (C-101) | trip | X |  | X | X | X | X | X | X | X | X |  |
+| PE_FAULT (YS-30x) | trip | X |  | X | X | X | X | X | X | X | X |  |
+| WEIGHT_SIGNAL (WT-201) | warning |  |  |  |  |  |  |  |  |  | X |  |
+| SPEED_SIGNAL (ST-101) | warning |  |  |  |  |  |  |  |  |  | X |  |
+| DIVERTER (ZSH-401) | trip | X |  | X | X | X | X | X | X | X | X |  |
+| AIR_LOW (PSL-403) | trip | X |  | X | X | X | X | X | X | X | X |  |
+| REJECT_NOT_CONFIRMED (YS-305) | trip | X |  | X | X | X | X | X | X | X | X |  |
+| IO_COMM (RIO-901) | trip | X |  | X | X | X | X | X | X | X | X |  |
+| SPEED_DEVIATION (SIC-101) | warning |  |  |  |  |  |  |  |  |  | X |  |
+| NO_PRODUCT (XY-601) | warning |  |  |  |  |  |  |  |  |  | X |  |
+| NOT (auto mode selected) [AutoMode] | operator |  |  |  |  |  | X |  |  |  |  |  |
+| NOT (HS-504 stop button released) [I_PbStop] | operator |  | X |  |  |  | X | X |  |  |  |  |
 
 X = acts through the PLC interlock or alarm logic, H = hardwired, independent of the PLC.
 
@@ -133,6 +134,7 @@ Effect columns:
 - **FEED**: Feeder inhibited (XY-601 off)
 - **PUSH**: Pusher retracted (XV-401 off)
 - **START**: Auto start blocked
+- **MANUAL**: Manual jog and feed off, pusher valve off and no new stroke
 - **RED**: Red lamp YL-506R
 - **HORN**: Horn XA-507 until ack
 - **AMBER**: Amber lamp YL-506A
