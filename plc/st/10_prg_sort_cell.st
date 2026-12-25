@@ -224,7 +224,7 @@ PROGRAM PRG_SortCell
     (* ------------------------------------------------ manual functions *)
     tofJog     : TOF;
     JogActive  : BOOL;
-    JogInhibit : BOOL;               (* a stop came in, jog must be released *)
+    JogInhibit : BOOL;               (* after a stop or trip: release jog first *)
     ManDivert  : BOOL;
     ManFeed    : BOOL;
     tpFeedOne  : TP;
@@ -714,9 +714,10 @@ PROGRAM PRG_SortCell
      write, so a lost HMI connection stops the belt *)
   tofJog(IN := F_GetBit(H_Jog, 0), PT := T#300ms);
   H_Jog := WORD#0;
-  (* no restart by itself: after a stop the jog button must be released
-     before it can move the belt again *)
-  IF StopReq THEN
+  (* no restart by itself: after a stop or a trip the jog button must be
+     released before it can move the belt again, so neither releasing the
+     stop button nor resetting the trip starts the belt *)
+  IF StopReq OR TripActive THEN
     JogInhibit := TRUE;
   ELSIF NOT tofJog.Q THEN
     JogInhibit := FALSE;

@@ -1,4 +1,4 @@
-"""Stop in manual mode: stop PB, broken stop wire and HMI stop against jog, pusher and feeder."""
+"""Stop and trips in manual mode: what jog, pusher and feeder do during them and after the release or reset."""
 
 import time
 
@@ -115,6 +115,53 @@ def test_manual_pusher_with_stop_held_goes_home_and_does_not_extend(cell):
     cell.wait(lambda t: t["permissive"]["stop_released"], 1.0, "stop PB released")
     cell.hold(lambda t: not cell.io()["div_extend"], 0.6, "no stroke without a new command")
     assert "DIVERTER" not in cell.alarms()
+    cell.cmd("divert_toggle")
+    cell.wait(lambda t: cell.io()["div_extended"], 1.0, "pusher out on a new command")
+
+
+def _trip_and_clear_cause(cell, trip: str, meanwhile=lambda: time.sleep(0.3)) -> None:
+    """Trip the cell with a panel device, then make the device healthy again (no reset yet)."""
+    cell.panel(**{trip: True})
+    meanwhile()
+    assert cell.tags()["step"] == 100 and not cell.io()["m1_run"]
+    cell.panel(**{trip: False})
+    meanwhile()
+    assert cell.tags()["step"] == 100, "the trip stays latched until the reset"
+
+
+TRIPS = pytest.mark.parametrize("trip", ["estop_pressed", "guard_open"], ids=["estop", "guard"])
+
+
+@TRIPS
+def test_held_jog_does_not_restart_when_a_trip_is_reset(cell, trip):
+    _jog_running(cell)
+    _trip_and_clear_cause(cell, trip, lambda: _hold_jog(cell, 0.4))
+    cell.cmd("reset")
+    _hold_jog(cell, 1.0, _off)
+    t = cell.tags()
+    assert t["step"] == 0 and not t["status"]["tripped"] and t["mode"] == "MANUAL", "the reset was accepted"
+    # jog button released and pressed again: jog works
+    time.sleep(0.5)
+    _hold_jog(cell, 0.5)
+    assert cell.io()["m1_run"]
+
+
+@TRIPS
+def test_pusher_and_feeder_do_not_move_when_a_trip_is_reset(cell, trip):
+    _manual(cell)
+    cell.queue([505, 510])
+    cell.cmd("divert_toggle")
+    cell.wait(lambda t: cell.io()["div_extended"], 1.0, "pusher out")
+    cell.cmd("feed_one")
+    cell.wait_sim(lambda s: len(s["items"]) == 1, 0.5, "item released")
+    _trip_and_clear_cause(cell, trip)
+    # commands given while the trip is active are not stored
+    cell.cmd("divert_toggle")
+    cell.cmd("feed_one")
+    cell.cmd("reset")
+    cell.wait(lambda t: t["step"] == 0, 0.5, "reset accepted")
+    cell.hold(lambda t: not cell.io()["div_extend"] and not cell.io()["feeder_release"], 1.0, "no motion after the reset")
+    assert cell.io()["div_retracted"] and len(cell.sim()["items"]) == 1
     cell.cmd("divert_toggle")
     cell.wait(lambda t: cell.io()["div_extended"], 1.0, "pusher out on a new command")
 
