@@ -105,6 +105,28 @@ def test_manual_feed_refused_when_infeed_occupied(cell):
     cell.wait_sim(lambda s: len(s["items"]) == 1, 1.0, "item released")
 
 
+def test_manual_feed_checks_infeed_again_after_a_cancelled_pulse(cell):
+    """A stop cancels a feeder pulse, then the infeed eye is blocked and feed is commanded
+    again inside the 300 ms of the first pulse: the feeder must stay off."""
+    cell.cmd("manual")
+    cell.wait(lambda t: t["mode"] == "MANUAL", 1.0, "manual")
+    for _ in range(5):
+        t0 = time.monotonic()
+        cell.cmd("feed_one")
+        cell.cmd("stop")
+        cell.fault(stuck={"pe_infeed": True})
+        while not cell.io()["pe_infeed"]:
+            assert time.monotonic() - t0 < 1.0, "infeed eye not seen by the PLC"
+        cell.cmd("feed_one")
+        in_time = time.monotonic() - t0 < 0.25
+        cell.hold(lambda t: not cell.io()["feeder_release"], 0.5, "feeder off with the infeed occupied")
+        if in_time:
+            return
+        cell.clear_faults()
+        cell.wait(lambda t: not cell.io()["pe_infeed"], 1.0, "infeed clear")
+    pytest.fail("the second command never fell inside the first pulse (host too slow)")
+
+
 def test_manual_pusher_needs_air(cell):
     cell.cmd("manual")
     cell.wait(lambda t: t["mode"] == "MANUAL", 1.0, "manual")
