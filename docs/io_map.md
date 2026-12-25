@@ -55,6 +55,7 @@ register 100, `%QW100` = holding register 100.
 | `%MW3` | 1027 | `H_WeightMin` |
 | `%MW4` | 1028 | `H_WeightMax` |
 | `%MW5` | 1029 | `H_AckMask` |
+| `%MW6` | 1030 | `H_StopCmd` |
 | `%MW10` | 1034 | `H_Step` |
 | `%MW11` | 1035 | `H_Status` |
 | `%MW12` | 1036 | `H_AlmActive` |
@@ -92,6 +93,14 @@ register 100, `%QW100` = holding register 100.
 | 8 | `divert_toggle` |
 | 9 | `reset_stats` |
 | 10 | `feed_one` |
+
+The word is written as a whole: when two clients write it within one 10 ms scan,
+the last write counts and the other command is lost. `%MW5` works the same way.
+
+### `%MW6` stop command (one-shot, cleared by the PLC every scan)
+
+Any value other than 0 is a stop. The HMI sends its stop here, so a command from
+another client cannot overwrite it. Bit 1 of `%MW0` is also accepted as a stop.
 
 ### `%MW11` status bits
 

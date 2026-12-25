@@ -58,12 +58,13 @@ flowchart LR
    [docs/io_map.md](io_map.md), and [tests/unit/test_iomap.py](../tests/unit/test_iomap.py)
    checks it against the `AT` declarations in the ST source.
 5. **HMI.** [cell/hmi/app.py](../cell/hmi/app.py) reads status words and writes one-shot bits in
-   the command word `%MW0` through [cell/plcclient.py](../cell/plcclient.py); the PLC reads and
-   clears those bits in the same scan and ignores commands whose permissives are not met.
+   the command word `%MW0`, and stop to its own word `%MW6`, through
+   [cell/plcclient.py](../cell/plcclient.py); the PLC reads and clears both words in the same scan
+   and ignores commands whose permissives are not met.
 6. **Tests and measurements.** [tests/unit/](../tests/unit/) checks the plant model, maps and docs;
    [tests/system/](../tests/system/) runs against the live containers;
    [bench/measure.py](../bench/measure.py) records scan statistics, I/O round trip, E-stop
-   reaction, HMI command latency and a belt speed step into [results/](../results/).
+   reaction (while jogging in manual mode), HMI command latency and a belt speed step into [results/](../results/).
 
 ## Key equations
 
@@ -112,8 +113,14 @@ $\tau_{coast} = 0.15$ s. The load cell is first order with $\tau = 0.02$ s.
 - **Plant as Modbus server, PLC as master, instead of the reverse**, because that is how a PLC
   scans a remote I/O coupler and it keeps the PLC in charge of the update rate; a plant-side output
   watchdog and a PLC-side heartbeat alarm detect a dead link from both ends.
-- **HMI writes a command word instead of PLC variables**, because one-shot bits read and cleared
-  in the same scan cannot be lost, and the PLC decides which commands to accept.
+- **HMI writes a command word instead of PLC variables**, because the PLC then decides which
+  commands to accept. The bits are read and cleared in the same scan, so no write falls in between.
+- **Stop in a separate word (`%MW6`)**, because `%MW0` is written as a whole: of two clients writing
+  it within one scan, the last one counts. Only stops are written to `%MW6`, so a stop is never
+  overwritten; the other commands can be, and then have to be repeated.
+- **Manual motion has its own permissive with the stop request in it**, because the manual functions
+  run in step 0, where the stop branch of the sequence has nothing to do. On Stop the pusher returns
+  to its de-energised home position, and jog needs its button released before it moves the belt again.
 - **Single-item tracking instead of a FIFO shift register**, because every photo-eye transition
   can be checked against one expected position, so stuck sensors are detected; the cost is
   20 items/min measured throughput.
