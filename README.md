@@ -153,7 +153,8 @@ product quality:
   STOPPED. The sequence needs a new start command and the 1 s warning horn.
 - **Stop applies in manual mode too.** An open stop input (button pressed or wire broken)
   or an HMI stop ends jog and feeding and sends the pusher home. Jog works again only
-  after the jog button has been released. The same holds after a trip and its reset.
+  after the jog button has been released. The same holds after a trip and its reset,
+  and when manual mode is selected with the jog button held.
 
 ## Run it
 

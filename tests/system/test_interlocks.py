@@ -76,6 +76,7 @@ def test_jog_only_in_manual_mode_with_dead_man(cell):
     assert not cell.io()["m1_run"]
     cell.cmd("manual")
     cell.wait(lambda t: t["mode"] == "MANUAL", 1.0, "manual")
+    time.sleep(0.4)  # a jog button pressed in auto mode has to be released first
     # held: the HMI refreshes the jog bit every 100 ms
     end = time.monotonic() + 1.0
     while time.monotonic() < end:
