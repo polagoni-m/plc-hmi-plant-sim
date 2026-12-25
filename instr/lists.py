@@ -234,10 +234,11 @@ def cause_effect(d, st, tags):
     _check("SeqStep = 0" in man and "NOT StopReq" in man, "ManPermissive = step 0 and no stop request")
     _check("ManPermissive" in _ids(st.assigns["JogActive"]), "jog uses ManPermissive")
     _check("JogInhibit" in _ids(st.assigns["JogActive"])
-           and st.statement_with("StopReq", "TripActive", "JogInhibit := TRUE") is not None,
-           "jog blocked after a stop or trip until released")
+           and st.statement_with("StopReq", "TripActive", "NOT ManPermissive", "JogInhibit := TRUE") is not None,
+           "jog blocked after a stop, a trip or a mode change until released")
     _check("ManPermissive" in _ids(st.calls["tpFeedOne"].args["IN"]), "manual feed uses ManPermissive")
-    _check(st.statement_with("NOT ManPermissive", "ManDivert := FALSE") is not None, "manual pusher uses ManPermissive")
+    _check(st.statement_with("NOT ManPermissive", "NOT DivPermissive", "ManDivert := FALSE") is not None,
+           "manual pusher request dropped without ManPermissive or DivPermissive")
 
     rows = []
     for a in tags.ALARMS:

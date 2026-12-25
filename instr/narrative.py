@@ -130,8 +130,9 @@ def render(d, st, tags) -> str:
     a(f"- Stop applies in manual mode: `ManPermissive := {st.assigns['ManPermissive']}`. A stop request "
       "(HS-504 pressed, its wire broken, or HMI stop) stops the jog, cancels a feeder pulse and takes the "
       "pusher request away, so the spring returns the pusher home. A trip does the same. After the stop is "
-      "released or the trip is reset, the jog button must be released before it moves the belt again; pusher "
-      "and feeder need a new command.")
+      "released, the trip is reset or manual mode is selected, the jog button must be released before it "
+      "moves the belt; pusher and feeder need a new command. A lost pusher permissive (I-3), even a short "
+      "air loss, also takes the pusher request away.")
     a("")
     a("## 5. Interlocks")
     a("")
