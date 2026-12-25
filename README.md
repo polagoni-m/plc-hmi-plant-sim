@@ -222,7 +222,7 @@ general-purpose OS, so these are not hard real-time numbers.
 | Task wake-up latency, max over all scans in the window | 20625 µs |
 | Remote I/O round trip, plant input -> PLC -> plant output (n=500), p50 / p95 / p99 / max | 20.405 / 29.145 / 35.159 / 55.548 ms |
 | PE_DIVERT input -> pusher valve output (n=8), p50 / max | 28.133 / 50.178 ms |
-| E-stop status input -> drive run output off (n=20), p50 / max | 17.2 / 24.262 ms |
+| E-stop status input -> drive run output off, while jogging in manual mode (n=20), p50 / max | 17.2 / 24.262 ms |
 | HMI command write -> consumed by the PLC (n=200), p50 / p99 | 4.903 / 5.957 ms |
 | Speed step 400 -> 700 mm/s: rise time 10–90 % | 0.876 s |
 | Speed step: overshoot / settling time (2 % band) | 2.67 % / 1.321 s (see note) |
@@ -230,14 +230,23 @@ general-purpose OS, so these are not hard real-time numbers.
 | Throughput at 500 mm/s with single-item tracking | 20 items/min |
 
 This run was made while other heavy jobs (compilers, test suites) were running on the
-same machine, so the tails are wide. The medians repeat between runs; the tails do not.
-Over three runs on this program and the one before it, the scan-execution p50 was
-44–54 µs, the I/O round-trip p50 18.5–20.8 ms and the E-stop reaction p50 16.7–18.7 ms,
-while the max wake-up latency ranged from 1.5 ms (quiet host) to 20.6 ms (busy host).
+same machine, so the tails are wide. `results/` holds this run only. Two earlier runs are
+in the git history of that folder (`git show 33d7a55:results/BENCHMARK.md`, and the same
+for `a6fd5f1`). Over the three, the scan-execution p50 was 43–54 µs, the I/O round-trip
+p50 18.4–20.4 ms and the E-stop reaction p50 15.9–17.2 ms, while the max wake-up latency
+ranged from 1.4 to 20.6 ms. The medians stay close between runs; the tails do not.
+
+The E-stop reaction was measured in manual mode with the belt jogging, not during
+automatic sorting. In both modes the E-stop input is part of the drive's run permissive.
+
+The three runs were made before Stop was added to the manual functions and got its own
+command word. That change adds a few Boolean operations to each scan; the timings were
+not measured again after it.
+
 The speed step runs with product on the belt: the 2.67 % "overshoot" in this run is an
 item leaving the belt 3.7 s after the step (less load, less droop), not the step
-response itself, which reaches 700 mm/s without exceeding it before that; earlier runs
-measured 0 % and 0.33 %.
+response itself, which reaches 700 mm/s without exceeding it before that; the two
+earlier runs measured 0 %.
 
 The I/O round trip is dominated by the 10 ms Modbus polling of the remote I/O node. An
 input change waits up to one poll to be read, then up to one scan, then up to one poll
@@ -304,10 +313,10 @@ to be written back. The median scan execution takes about 0.5 % of the 10 ms tas
 - **The E-stop reset here is the PLC's alarm reset.** It can come from the field reset
   button or the HMI. On a real machine the safety relay has its own manual reset at the
   machine, and the PLC reset only re-arms the sequence after it.
-- **Timing comes from WSL2 and Docker on a shared desktop.** Medians repeat from run to
-  run, but the tails (p99, max) depend on what else the host is doing: on a busy
-  run the max wake-up latency was 20.6 ms against 1.5 ms on a quiet one. CI on GitHub runners
-  checks behaviour, not these numbers.
+- **Timing comes from WSL2 and Docker on a shared desktop.** Medians stay close from run to
+  run, but the tails (p99, max) depend on what else the host is doing: with other heavy
+  jobs running the max wake-up latency was 20.6 ms, against 1.4 and 1.5 ms in the two
+  earlier runs. CI on GitHub runners checks behaviour, not these numbers.
 - Single-item tracking limits throughput, see above.
 
 ## Next steps
