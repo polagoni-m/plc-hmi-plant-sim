@@ -78,7 +78,7 @@ PLC program (`plc/st/`, about 1100 lines of ST, split into function blocks):
 | Sequence as a `CASE` state machine with a step timer | 13 steps, [docs/sequence.md](docs/sequence.md) |
 | `TON` / `TOF` / `TP` / `R_TRIG` / `F_TRIG` / `CTU` | jam timers, dead-man jog (`TOF`), feeder pulse (`TP`), counters |
 | 14 alarms with on-delay, latching, acknowledge, return-to-normal | `FB_Alarm`, ISA-18.2 style states |
-| Manual / auto mode, hold-to-run jog, manual pusher, feed one | section 6 |
+| Manual / auto mode, hold-to-run jog, manual pusher, feed one; Stop blocks all manual motion | section 6 |
 | 4–20 mA scaling with NAMUR NE43 wire-break / over-range detection | `FB_ScaleAI` |
 | PID (PI used) with tracking, anti-windup and derivative filter | `FB_PID`, belt speed loop |
 | Drive and diverter device FBs with feedback and stroke monitoring | `FB_Drive`, `FB_Diverter` |
@@ -195,7 +195,10 @@ product quality:
   reject. The purge lasts at least 4 s **and** 1.1 m of belt travel (integrated from
   the tachometer), so it also clears the belt at the lowest speed setpoint.
 - **No automatic restart.** Clearing a fault and pressing reset returns the cell to
-  STOPPED. Motion needs a new start command and the 1 s warning horn.
+  STOPPED. The sequence needs a new start command and the 1 s warning horn.
+- **Stop applies in manual mode too.** An open stop input (button pressed or wire broken)
+  or an HMI stop ends jog and feeding and sends the pusher home. Jog works again only
+  after the jog button has been released.
 
 ## Run it
 

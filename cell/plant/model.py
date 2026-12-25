@@ -114,7 +114,8 @@ class Panel:
     guard_open: bool = False
 
 
-STUCKABLE = ("pe_infeed", "pe_scan", "pe_divert", "pe_exit", "pe_reject", "div_extended", "div_retracted")
+# inputs that can be forced; pb_stop_ok forced FALSE is a broken stop button wire
+STUCKABLE = ("pe_infeed", "pe_scan", "pe_divert", "pe_exit", "pe_reject", "div_extended", "div_retracted", "pb_stop_ok")
 
 
 class PlantModel:

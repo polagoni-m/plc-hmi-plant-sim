@@ -59,7 +59,8 @@ runs raises `JAM` with the zone of that eye.
 |---|---|---|
 | E-stop | field mushroom button | Hardwired: the safety relay removes drive and valve power. The PLC latches `ESTOP`, goes to FAULTED, needs E-stop released **and** reset, then a new start. |
 | Trip | any trip alarm | PLC drops all actuators, FAULTED, reset after the cause is gone. |
-| Stop | field stop PB (NC) or HMI | Immediate controlled stop, item tracking discarded. The next start purges the belt and sends unverified items to reject. |
+| Stop, auto mode | field stop PB (NC) or HMI | Immediate controlled stop, item tracking discarded. The next start purges the belt and sends unverified items to reject. |
+| Stop, manual mode | field stop PB (NC) or HMI | Jog, feeder pulse and pusher request end in the same scan, see [Stop in manual mode](#stop-in-manual-mode). |
 | Cycle stop | HMI | Finish the item in progress, then run the belt 1 s more so the last accepted item drops off, and stop from FEED_READY. |
 
 ## Modes
@@ -67,7 +68,31 @@ runs raises `JAM` with the zone of that eye.
 - **Auto**: the step chain above.
 - **Manual** (only selectable while STOPPED or FAULTED): hold-to-run jog of the belt
   (dead-man: the HMI refreshes the jog bit every 100 ms, the PLC keeps it alive for
-  300 ms with a TOF), pusher toggle, feed one item. All interlocks still apply.
+  300 ms with a TOF), pusher toggle, feed one item. All interlocks still apply, and
+  so does Stop.
+
+### Stop in manual mode
+
+The manual functions run in step 0, so the stop branch of the sequence does not reach
+them. They have their own permissive, `ManPermissive`: manual mode, step 0 and no stop
+request. A stop request is the stop button pressed, its wire broken (NC contact, the
+input reads FALSE), or the HMI stop command.
+
+| Function | While the stop input is open | After the stop is released |
+|---|---|---|
+| Jog | belt off | stays off until the jog button has been released, then jogs again |
+| Pusher toggle | valve off, the spring returns the pusher home; a toggle is ignored | stays home until a new toggle |
+| Feed one | pulse cancelled; a new command is ignored | the cancelled or ignored command is not made up for |
+
+- **The pusher goes home on Stop, it is not held where it is.** Home is its de-energised
+  position, the same one an E-stop, an air loss or a stop in auto mode leads to. No new
+  stroke can begin.
+- **Jog does not restart by itself.** `JogInhibit` is set by any stop request and clears
+  when the jog bit has been off for the 300 ms of the TOF. A gap that long in the HMI's
+  refresh counts as a release too.
+- **HMI stop** is one-shot. It does the same as a short press of the stop button: it stops
+  the belt until the jog button is released, sends the pusher home and cancels a feeder
+  pulse. It does not block the next manual command.
 
 ## Alarm model (`FB_Alarm`)
 
