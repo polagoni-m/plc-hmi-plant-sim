@@ -24,6 +24,7 @@ MW_SPEED_SP = 2
 MW_WEIGHT_MIN = 3
 MW_WEIGHT_MAX = 4
 MW_ACK_MASK = 5
+MW_STOP_CMD = 6  # stop has its own word, see PlcClient.command
 MW_STEP = 10
 MW_STATUS = 11
 MW_ALM_ACTIVE = 12
@@ -59,6 +60,7 @@ MW_VARS = {
     MW_WEIGHT_MIN: "H_WeightMin",
     MW_WEIGHT_MAX: "H_WeightMax",
     MW_ACK_MASK: "H_AckMask",
+    MW_STOP_CMD: "H_StopCmd",
     MW_STEP: "H_Step",
     MW_STATUS: "H_Status",
     MW_ALM_ACTIVE: "H_AlmActive",

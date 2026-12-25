@@ -73,8 +73,8 @@ flowchart LR
 The plant takes the role of a remote I/O adapter, like an Ethernet coupler with I/O
 cards. OpenPLC polls it as a Modbus slave device and maps its tables into the PLC image
 from `%IX100.0` / `%QX100.0` / `%IW100` / `%QW100`. The HMI never touches field
-I/O. It writes a command word (`%MW0`, one-shot bits cleared by the PLC each scan) and
-reads status words, as an HMI on a real line would.
+I/O. It writes a command word (`%MW0`, one-shot bits cleared by the PLC each scan) and a
+separate stop word (`%MW6`), and reads status words, as an HMI on a real line would.
 
 The plant also models the hardwired safety circuit. When the E-stop chain opens, the
 safety relay removes power from the drive and the pusher valve, whatever the PLC
@@ -349,8 +349,13 @@ project's own.
   a heartbeat word from the plant, so a dead link is detected on both sides.
 - **HMI through a command word, not by writing PLC variables directly.** One-shot bits
   in `%MW0` are read and cleared by the PLC in the same scan. The runtime holds its
-  buffer lock for the whole scan, so no command is lost and the PLC decides what to
-  accept: commands are ignored when their permissives are not met.
+  buffer lock for the whole scan, so a write cannot fall between the read and the clear.
+  The PLC decides what to accept: commands are ignored when their permissives are not met.
+- **Stop has its own word.** `%MW0` is written as a whole, so when two clients write it
+  within one 10 ms scan the last write counts and the other command is lost. The HMI
+  sends Stop to `%MW6`, where nothing else is written, so a stop is not overwritten. Stop
+  also wins over a start in the same scan. Bit 1 of `%MW0` still works as a stop. The other
+  commands can be overwritten this way and then have to be given again.
 - **Single-item tracking.** One item on the belt between the feeder and the exit at a
   time. It is simple to verify, and every photo-eye transition is checked against the
   expected position, so a stuck sensor is detected and not just tolerated. The cost is
