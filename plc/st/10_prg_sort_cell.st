@@ -74,6 +74,7 @@ PROGRAM PRG_SortCell
     H_WeightMin    AT %MW3  : INT;      (* accept window low, g               *)
     H_WeightMax    AT %MW4  : INT;      (* accept window high, g              *)
     H_AckMask      AT %MW5  : WORD;     (* per-alarm acknowledge, cleared by PLC *)
+    H_StopCmd      AT %MW6  : WORD;     (* stop, any value <> 0, cleared by PLC *)
 
     (* --------------------------------------------- HMI interface: status *)
     H_Step         AT %MW10 : INT;      (* sequence step                      *)
@@ -246,9 +247,12 @@ PROGRAM PRG_SortCell
   rtPeInfeed(CLK := I_PeInfeed);
 
   (* HMI one-shot commands. The runtime holds its buffer lock for the whole
-     scan, so reading and clearing H_Cmd here cannot lose a Modbus write. *)
+     scan, so reading and clearing H_Cmd here cannot lose a Modbus write.
+     Two clients that write H_Cmd between the same two scans overwrite each
+     other: the last write counts. Stop therefore has a word of its own. No
+     client writes anything but a stop there, so a stop is not overwritten. *)
   CmdStart      := F_GetBit(H_Cmd, 0);
-  CmdStop       := F_GetBit(H_Cmd, 1);
+  CmdStop       := F_GetBit(H_Cmd, 1) OR (H_StopCmd <> WORD#0);
   CmdCycleStop  := F_GetBit(H_Cmd, 2);
   CmdReset      := F_GetBit(H_Cmd, 3);
   CmdAckAll     := F_GetBit(H_Cmd, 4);
@@ -259,11 +263,13 @@ PROGRAM PRG_SortCell
   CmdResetStats := F_GetBit(H_Cmd, 9);
   CmdFeedOne    := F_GetBit(H_Cmd, 10);
   H_Cmd := WORD#0;
+  H_StopCmd := WORD#0;
 
   (* field and HMI requests are OR-ed; the stop PB is NC, so a broken wire
-     also reads as "stop pressed" (fail-safe) *)
-  StartReq := rtStartPb.Q OR CmdStart;
+     also reads as "stop pressed" (fail-safe). Stop wins over a start that
+     arrives in the same scan. *)
   StopReq  := (NOT I_PbStop) OR CmdStop;
+  StartReq := (rtStartPb.Q OR CmdStart) AND NOT StopReq;
   ResetReq := rtResetPb.Q OR CmdReset;
 
   (* remote I/O watchdog: the adapter heartbeat must change at least every

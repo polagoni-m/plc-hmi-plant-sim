@@ -74,14 +74,19 @@ class PlcClient:
 
     # ---------------------------------------------------------- commands
     def command(self, name: str, wait: bool = True, timeout: float = 1.0) -> float:
-        """Send a one-shot command; return ms until the PLC consumed it."""
-        bit = tags.CMD_BITS[name]
+        """Send a one-shot command; return ms until the PLC consumed it.
+
+        %MW0 is written as a whole word, so a write from another client before
+        the next scan replaces it. Stop goes to its own word, where every
+        client writes the same value, and cannot be overwritten.
+        """
+        word, value = (tags.MW_STOP_CMD, 1) if name == "stop" else (tags.MW_CMD, 1 << tags.CMD_BITS[name])
         t0 = time.perf_counter()
-        self.write_mw(tags.MW_CMD, 1 << bit)
+        self.write_mw(word, value)
         if not wait:
             return 0.0
         while time.perf_counter() - t0 < timeout:
-            if self.read_mw(tags.MW_CMD, 1)[0] == 0:
+            if self.read_mw(word, 1)[0] == 0:
                 return (time.perf_counter() - t0) * 1000.0
         raise PlcError(f"command {name} not consumed within {timeout} s")
 
