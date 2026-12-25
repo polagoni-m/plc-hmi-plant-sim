@@ -98,6 +98,8 @@ input reads FALSE), or the HMI stop command.
   motion. The reset only clears the trip: a jog button still held does not move the belt
   until it has been released, the pusher stays home, and commands given during the trip
   are not stored.
+- **An air loss drops the pusher request**, also one shorter than the 200 ms alarm delay.
+  The pusher stays home when the air returns, until a new toggle.
 - **A mode change needs a jog release too.** A jog button held while manual is selected
   does not move the belt until it has been released and pressed again.
 

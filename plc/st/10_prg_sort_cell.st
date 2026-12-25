@@ -653,9 +653,11 @@ PROGRAM PRG_SortCell
   END_IF;
   JogActive := tofJog.Q AND ManPermissive AND NOT JogInhibit;
 
-  (* a stop drops the pusher request: the valve de-energises, the spring
-     returns the pusher home, and a new toggle is needed to extend again *)
-  IF NOT ManPermissive THEN
+  (* a stop or a lost pusher permissive (air, E-stop, I/O, trip) drops the
+     pusher request: the valve de-energises, the spring returns the pusher
+     home, and a new toggle is needed to extend again. Without this an air
+     loss too short for the alarm would extend the pusher when it ends. *)
+  IF (NOT ManPermissive) OR (NOT DivPermissive) THEN
     ManDivert := FALSE;
   ELSIF CmdDivToggle THEN
     ManDivert := NOT ManDivert;
