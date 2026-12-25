@@ -23,7 +23,7 @@ pneumatic pusher removes rejects into a chute, whose sensor confirms the reject.
 Accepted items run off the end of the belt. A speed PI loop holds the belt speed
 against load-dependent drive droop.
 
-PLC program (`plc/st/`, about 1100 lines of ST, split into function blocks):
+PLC program (`plc/st/`, about 1200 lines of ST, split into function blocks):
 
 | Feature | Where |
 |---|---|
@@ -190,7 +190,7 @@ Docker, and uploads `results/` as an artifact.
 
 ## Tests
 
-The last full run inside Docker was 75 passed, 0 failed (36 unit, 39 system):
+The last full run inside Docker was 85 passed, 0 failed (36 unit, 49 system):
 [results/pytest_docker.txt](results/pytest_docker.txt) and
 [results/junit.xml](results/junit.xml).
 
@@ -201,6 +201,8 @@ The last full run inside Docker was 75 passed, 0 failed (36 unit, 39 system):
 | `tests/unit/test_docs.py` | 1 | `docs/io_map.md` is up to date with the code |
 | `tests/system/test_sequence.py` | 7 | sorting by weight with the full step chain, prestart warning, cycle stop, immediate stop plus purge of unverified items, purge at the minimum speed, speed loop under load, counters |
 | `tests/system/test_interlocks.py` | 9 | start refused with guard open, no air, stop PB held, manual mode; mode change refused while running; guard opened while running; dead-man jog; manual feed and pusher interlocks |
+| `tests/system/test_manual_stop.py` | 7 | Stop in manual mode: stop PB, broken stop wire and HMI stop end the jog, a held jog button does not restart the belt; manual feed refused and a started feeder pulse cancelled; pusher goes home and does not extend; in auto mode a broken stop wire stops the sequence without a trip |
+| `tests/system/test_commands.py` | 3 | a stop is not lost when a second client writes a command in the same scan, stop wins over start, the stop bit in `%MW0` still works |
 | `tests/system/test_estop.py` | 4 | E-stop while running (outputs off, hardwired power cut), reset needs release **and** reset with no restart, ack silences the horn but keeps the alarm, field push buttons |
 | `tests/system/test_faults.py` | 15 | jams (between eyes, on an eye), scan eye stuck off, exit eye stuck on (two cases), motor overload, missing drive feedback, load-cell dropout (fail-safe reject), tachometer dropout (loop opens to feed-forward; a start with a bad tach still purges and runs), air loss, remote I/O freeze, pusher end switch, reject not confirmed, feeder empty; each checks the alarm, the safe state and recovery after reset |
 | `tests/system/test_hmi.py` | 4 | HMI API: live tags, commands, per-alarm acknowledge, setpoint validation |
