@@ -201,7 +201,7 @@ benchmark inside Docker, and uploads `results/` as an artifact.
 
 ## Tests
 
-The last full run inside Docker was 115 passed, 0 failed (44 unit, 71 system):
+The last full run inside Docker was 118 passed, 0 failed (44 unit, 74 system):
 [results/pytest_docker.txt](results/pytest_docker.txt) and
 [results/junit.xml](results/junit.xml).
 
@@ -212,8 +212,8 @@ The last full run inside Docker was 115 passed, 0 failed (44 unit, 71 system):
 | `tests/unit/test_ladder_source.py` | 4 | ladder XML is what the rung list generates; LD body with rails, contacts, coils, set/reset coils, edge contact, TON/TOF/CTU; every wire resolves; externals equal the configuration globals |
 | `tests/unit/test_docs.py` | 1 | `docs/io_map.md` is up to date with the code |
 | `tests/system/test_sequence.py` | 7 | sorting by weight with the full step chain, prestart warning, cycle stop, immediate stop plus purge of unverified items, purge at the minimum speed, speed loop under load, counters |
-| `tests/system/test_interlocks.py` | 10 | start refused with guard open, no air, stop PB held, manual mode; mode change refused while running; guard opened while running; dead-man jog; manual feed (infeed eye checked again after a cancelled pulse) and pusher interlocks |
-| `tests/system/test_manual_stop.py` | 11 | Stop and trips in manual mode: stop PB, broken stop wire and HMI stop end the jog, a held jog button does not restart the belt; manual feed refused and a started feeder pulse cancelled; pusher goes home and does not extend; after an E-stop or guard trip the reset moves nothing: a held jog button must be released first, pusher and feeder need a new command; in auto mode a broken stop wire stops the sequence without a trip |
+| `tests/system/test_interlocks.py` | 11 | start refused with guard open, no air, stop PB held, manual mode; mode change refused while running; guard opened while running; dead-man jog; manual feed (infeed eye checked again after a cancelled pulse) and pusher interlocks (no new stroke after a short air loss) |
+| `tests/system/test_manual_stop.py` | 13 | Stop, trips and mode changes with the manual functions: stop PB, broken stop wire and HMI stop end the jog, a held jog button does not restart the belt; manual feed refused and a started feeder pulse cancelled; pusher goes home and does not extend; after an E-stop or guard trip the reset moves nothing: a held jog button must be released first, pusher and feeder need a new command; selecting manual mode with the jog button held does not start the belt; in auto mode a broken stop wire stops the sequence without a trip |
 | `tests/system/test_commands.py` | 3 | a stop is not lost when a second client writes a command in the same scan, stop wins over start, the stop bit in `%MW0` still works |
 | `tests/system/test_estop.py` | 4 | E-stop while running (outputs off, hardwired power cut), reset needs release **and** reset with no restart, ack silences the horn but keeps the alarm, field push buttons |
 | `tests/system/test_faults.py` | 15 | jams (between eyes, on an eye), scan eye stuck off, exit eye stuck on (two cases), motor overload, missing drive feedback, load-cell dropout (fail-safe reject), tachometer dropout (loop opens to feed-forward; a start with a bad tach still purges and runs), air loss, remote I/O freeze, pusher end switch, reject not confirmed, feeder empty; each checks the alarm, the safe state and recovery after reset |
@@ -340,7 +340,7 @@ per-alarm acknowledge shows the two new alarms.
 ![HMI: start refused, reject take-away not ready](docs/img/hmi_takeaway_interlock.png)
 
 Test results: the 17 tests in `tests/system/test_ladder.py` and the 4 in
-`tests/unit/test_ladder_source.py` are part of the 115 passed in the last full Docker
+`tests/unit/test_ladder_source.py` are part of the 118 passed in the last full Docker
 run (see [Tests](#tests)).
 
 Not done: no Rockwell (Studio 5000) or Siemens (TIA Portal) tools, no physical PLC, and
