@@ -280,8 +280,9 @@ PROGRAM PRG_SortCell
   (* HMI one-shot commands. The runtime holds its buffer lock for the whole
      scan, so reading and clearing H_Cmd here cannot lose a Modbus write.
      Two clients that write H_Cmd between the same two scans overwrite each
-     other: the last write counts. Stop therefore has a word of its own. No
-     client writes anything but a stop there, so a stop is not overwritten. *)
+     other: the last write counts, also over the stop bit in H_Cmd. Stop
+     therefore has a word of its own, H_StopCmd. No client writes anything
+     but a stop there, so a stop sent there is not overwritten. *)
   CmdStart      := F_GetBit(H_Cmd, 0);
   CmdStop       := F_GetBit(H_Cmd, 1) OR (H_StopCmd <> WORD#0);
   CmdCycleStop  := F_GetBit(H_Cmd, 2);

@@ -110,7 +110,8 @@ the last write counts and the other command is lost. `%MW5` works the same way.
 ### `%MW6` stop command (one-shot, cleared by the PLC every scan)
 
 Any value other than 0 is a stop. The HMI sends its stop here, so a command from
-another client cannot overwrite it. Bit 1 of `%MW0` is also accepted as a stop.
+another client cannot overwrite it. Bit 1 of `%MW0` is also accepted as a stop, but
+it can be overwritten like the other bits of that word; only `%MW6` guarantees a stop.
 
 ### `%MW11` status bits
 
