@@ -251,7 +251,9 @@ program before the ladder program are in the git history of that folder
 Over those three, the scan-execution p50 was 43–54 µs, the I/O round-trip p50
 18.4–20.4 ms and the E-stop reaction p50 15.9–17.2 ms, while the max wake-up latency
 ranged from 1.4 to 20.6 ms. The medians stay close between runs; the tails do not, and
-the shorter tails above mostly reflect the quieter host.
+the shorter tails above mostly reflect the quieter host. A later run of `bench.measure` on
+a busier host reached a max wake-up latency of 26.6 ms, the worst value seen; the output of
+that run is not in `results/`.
 
 The E-stop reaction was measured in manual mode with the belt jogging, not during
 automatic sorting. In both modes the E-stop input is part of the drive's run permissive.
@@ -404,8 +406,9 @@ project's own.
   machine, and the PLC reset only re-arms the sequence after it.
 - **Timing comes from WSL2 and Docker on a shared desktop.** Medians stay close from run to
   run, but the tails (p99, max) depend on what else the host is doing: the max wake-up
-  latency was 3.0 ms in this run and up to 20.6 ms in the earlier ones. CI on GitHub
-  runners checks behaviour, not these numbers.
+  latency was 3.0 ms in this run, up to 20.6 ms in the earlier ones and 26.6 ms in a later
+  one whose output is not in `results/`. CI on GitHub runners checks behaviour, not these
+  numbers.
 - Single-item tracking limits throughput, see above.
 - **The ladder program was authored as PLCopen XML through a script**, not drawn in
   the OpenPLC Editor; it is compiled through xml2st and matiec but was not opened in
