@@ -193,7 +193,9 @@ Docker, and uploads `results/` as an artifact.
 
 The last full run inside Docker was 90 passed, 0 failed (36 unit, 54 system):
 [results/pytest_docker.txt](results/pytest_docker.txt) and
-[results/junit.xml](results/junit.xml).
+[results/junit.xml](results/junit.xml). The 2 test files in `tests/cad/` are skipped in that
+run, because the Docker test image has no CadQuery or ezdxf. They run separately with
+`python -m pytest tests/cad`, and in the `cad` job in CI.
 
 | File | Tests | What it checks |
 |---|---|---|
