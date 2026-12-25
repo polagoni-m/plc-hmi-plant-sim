@@ -200,6 +200,7 @@ PROGRAM PRG_SortCell
 
     (* ---------------------------------------------------- interlocks *)
     RunPermissive, StartPermissive, DivPermissive : BOOL;
+    ManPermissive : BOOL;            (* manual motion may be commanded       *)
 
     (* ---------------------------------------------------------- mode *)
     AutoMode : BOOL := TRUE;
@@ -222,7 +223,9 @@ PROGRAM PRG_SortCell
     (* ------------------------------------------------ manual functions *)
     tofJog     : TOF;
     JogActive  : BOOL;
+    JogInhibit : BOOL;               (* a stop came in, jog must be released *)
     ManDivert  : BOOL;
+    ManFeed    : BOOL;
     tpFeedOne  : TP;
 
     (* ------------------------------------------------------- devices *)
@@ -695,23 +698,42 @@ PROGRAM PRG_SortCell
   (* ======================================================================
      6. MANUAL FUNCTIONS (manual mode, cell stopped)
      ====================================================================== *)
+  (* a stop request (stop PB pressed, its wire broken, or HMI stop) blocks
+     every manual motion; these functions run in step 0, where the stop
+     branch of the sequence has nothing to do *)
+  ManPermissive := (NOT AutoMode) AND (SeqStep = 0) AND NOT StopReq;
+
   (* hold-to-run jog: the HMI rewrites the jog bit every 100 ms while the
      button is held; the TOF keeps the jog alive for 300 ms after the last
      write, so a lost HMI connection stops the belt *)
   tofJog(IN := F_GetBit(H_Jog, 0), PT := T#300ms);
   H_Jog := WORD#0;
-  JogActive := tofJog.Q AND (NOT AutoMode) AND (SeqStep = 0);
+  (* no restart by itself: after a stop the jog button must be released
+     before it can move the belt again *)
+  IF StopReq THEN
+    JogInhibit := TRUE;
+  ELSIF NOT tofJog.Q THEN
+    JogInhibit := FALSE;
+  END_IF;
+  JogActive := tofJog.Q AND ManPermissive AND NOT JogInhibit;
 
-  IF (NOT AutoMode) AND (SeqStep = 0) THEN
-    IF CmdDivToggle THEN
-      ManDivert := NOT ManDivert;
-    END_IF;
-  ELSE
+  (* a stop drops the pusher request: the valve de-energises, the spring
+     returns the pusher home, and a new toggle is needed to extend again *)
+  IF NOT ManPermissive THEN
     ManDivert := FALSE;
+  ELSIF CmdDivToggle THEN
+    ManDivert := NOT ManDivert;
   END_IF;
 
-  tpFeedOne(IN := CmdFeedOne AND (NOT AutoMode) AND (SeqStep = 0) AND (NOT I_PeInfeed),
+  (* a stop also cancels a feeder pulse that has started; the rest of the
+     pulse is not given later, it would release a second item *)
+  tpFeedOne(IN := CmdFeedOne AND ManPermissive AND (NOT I_PeInfeed),
             PT := T_FEED_PULSE);
+  IF NOT (ManPermissive AND tpFeedOne.Q) THEN
+    ManFeed := FALSE;
+  ELSIF CmdFeedOne THEN
+    ManFeed := TRUE;
+  END_IF;
 
   (* ======================================================================
      7. DEVICES
@@ -784,7 +806,7 @@ PROGRAM PRG_SortCell
      ====================================================================== *)
   Q_M1Run      := drvM1.RunCmd;
   Q_DivExtend  := divPusher.SolExtend;
-  Q_FeederRel  := (SeqFeed OR tpFeedOne.Q) AND RunPermissive;
+  Q_FeederRel  := (SeqFeed OR ManFeed) AND RunPermissive;
   Q_M1SpeedRef := REAL_TO_INT(LIMIT(0.0, SpeedRefPct, 100.0) * 100.0);
   Q_LoopOut    := I_LoopIn;
 
