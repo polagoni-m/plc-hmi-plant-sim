@@ -120,7 +120,8 @@ $\tau_{coast} = 0.15$ s. The load cell is first order with $\tau = 0.02$ s.
   overwritten; the other commands can be, and then have to be repeated.
 - **Manual motion has its own permissive with the stop request in it**, because the manual functions
   run in step 0, where the stop branch of the sequence has nothing to do. On Stop the pusher returns
-  to its de-energised home position, and jog needs its button released before it moves the belt again.
+  to its de-energised home position. After a stop or a trip, jog needs its button released before it
+  moves the belt again.
 - **Single-item tracking instead of a FIFO shift register**, because every photo-eye transition
   can be checked against one expected position, so stuck sensors are detected; the cost is
   20 items/min measured throughput.
@@ -160,7 +161,7 @@ Tests: `docker compose run --rm tests`.
 
 | Result | Value | Producing script | Output file |
 |---|---|---|---|
-| Test suite in Docker | 85 passed (36 unit, 49 system) | `docker compose run --rm tests` | [results/pytest_docker.txt](../results/pytest_docker.txt), [results/junit.xml](../results/junit.xml) |
+| Test suite in Docker | 90 passed (36 unit, 54 system) | `docker compose run --rm tests` | [results/pytest_docker.txt](../results/pytest_docker.txt), [results/junit.xml](../results/junit.xml) |
 | Mean scan period (10 ms task) | 10.0013 ms | [bench/measure.py](../bench/measure.py) `measure_scan` | [results/benchmark.json](../results/benchmark.json) |
 | Scan execution p50 / p99 / max | 54 / 422 / 8598 us | `measure_scan` | [results/benchmark.json](../results/benchmark.json), [results/scan_samples.csv](../results/scan_samples.csv) |
 | Wake-up latency p50 / p99 / max (all scans) | 32 / 2939.9 / 20625 us | `measure_scan` | [results/benchmark.json](../results/benchmark.json) |
