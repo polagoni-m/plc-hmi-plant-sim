@@ -665,7 +665,7 @@ PROGRAM PRG_SortCell
             PT := T_FEED_PULSE);
   IF NOT (ManPermissive AND tpFeedOne.Q) THEN
     ManFeed := FALSE;
-  ELSIF CmdFeedOne THEN
+  ELSIF CmdFeedOne AND (NOT I_PeInfeed) THEN
     ManFeed := TRUE;
   END_IF;
 
