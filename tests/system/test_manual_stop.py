@@ -1,4 +1,5 @@
-"""Stop and trips in manual mode: what jog, pusher and feeder do during them and after the release or reset."""
+"""Stop, trips and mode changes with the manual functions: what jog, pusher and feeder do
+during them and after the release, the reset or the change."""
 
 import time
 
@@ -141,6 +142,32 @@ def test_held_jog_does_not_restart_when_a_trip_is_reset(cell, trip):
     t = cell.tags()
     assert t["step"] == 0 and not t["status"]["tripped"] and t["mode"] == "MANUAL", "the reset was accepted"
     # jog button released and pressed again: jog works
+    time.sleep(0.5)
+    _hold_jog(cell, 0.5)
+    assert cell.io()["m1_run"]
+
+
+def test_held_jog_does_not_start_when_manual_is_selected(cell):
+    time.sleep(0.4)  # the previous test may have ended with the jog button held
+    _hold_jog(cell, 0.5, _off)  # auto mode: jog has no effect
+    cell.cmd("manual")
+    _hold_jog(cell, 1.0, _off)
+    assert cell.tags()["mode"] == "MANUAL"
+    # jog button released and pressed again: jog works
+    time.sleep(0.5)
+    _hold_jog(cell, 0.5)
+    assert cell.io()["m1_run"]
+
+
+def test_held_jog_does_not_restart_after_manual_auto_manual(cell):
+    _jog_running(cell)
+    cell.cmd("auto")
+    _hold_jog(cell, 0.2)
+    _hold_jog(cell, 0.3, _off)
+    assert cell.tags()["mode"] == "AUTO"
+    cell.cmd("manual")
+    _hold_jog(cell, 1.0, _off)
+    assert cell.tags()["mode"] == "MANUAL"
     time.sleep(0.5)
     _hold_jog(cell, 0.5)
     assert cell.io()["m1_run"]

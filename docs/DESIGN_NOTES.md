@@ -120,8 +120,8 @@ $\tau_{coast} = 0.15$ s. The load cell is first order with $\tau = 0.02$ s.
   overwritten; the other commands can be, and then have to be repeated.
 - **Manual motion has its own permissive with the stop request in it**, because the manual functions
   run in step 0, where the stop branch of the sequence has nothing to do. On Stop the pusher returns
-  to its de-energised home position. After a stop or a trip, jog needs its button released before it
-  moves the belt again.
+  to its de-energised home position. After a stop, a trip or a change to manual mode, jog needs its
+  button released before it moves the belt.
 - **Single-item tracking instead of a FIFO shift register**, because every photo-eye transition
   can be checked against one expected position, so stuck sensors are detected; the cost is
   20 items/min measured throughput.
