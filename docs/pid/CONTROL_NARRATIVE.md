@@ -54,7 +54,7 @@ Any trip alarm sends every step to 100. A stop request (HS-504 or HMI stop) send
 - Auto / manual is selected on the HMI (HS-510) and can change only in step 0 or 100.
 - Manual jog: hold-to-run at 30 % reference; the HMI refreshes the jog bit and a 300 ms off-delay stops the belt if the HMI stops writing.
 - Manual pusher toggle and feed-one are allowed only in manual mode with the cell stopped. Jog, pusher and feeder still pass through I-1 and I-3.
-- Stop applies in manual mode: `ManPermissive := (NOT AutoMode) AND (SeqStep = 0) AND NOT StopReq`. A stop request (HS-504 pressed, its wire broken, or HMI stop) stops the jog, cancels a feeder pulse and takes the pusher request away, so the spring returns the pusher home. The jog button must be released before it moves the belt again; pusher and feeder need a new command.
+- Stop applies in manual mode: `ManPermissive := (NOT AutoMode) AND (SeqStep = 0) AND NOT StopReq`. A stop request (HS-504 pressed, its wire broken, or HMI stop) stops the jog, cancels a feeder pulse and takes the pusher request away, so the spring returns the pusher home. A trip does the same. After the stop is released or the trip is reset, the jog button must be released before it moves the belt again; pusher and feeder need a new command.
 
 ## 5. Interlocks
 
