@@ -116,8 +116,9 @@ $\tau_{coast} = 0.15$ s. The load cell is first order with $\tau = 0.02$ s.
 - **HMI writes a command word instead of PLC variables**, because the PLC then decides which
   commands to accept. The bits are read and cleared in the same scan, so no write falls in between.
 - **Stop in a separate word (`%MW6`)**, because `%MW0` is written as a whole: of two clients writing
-  it within one scan, the last one counts. Only stops are written to `%MW6`, so a stop is never
-  overwritten; the other commands can be, and then have to be repeated.
+  it within one scan, the last one counts. Only stops are written to `%MW6`, so a stop sent there is
+  never overwritten. Everything in `%MW0` can be, including its own stop bit, and then has to be
+  repeated.
 - **Manual motion has its own permissive with the stop request in it**, because the manual functions
   run in step 0, where the stop branch of the sequence has nothing to do. On Stop the pusher returns
   to its de-energised home position. After a stop, a trip or a change to manual mode, jog needs its
