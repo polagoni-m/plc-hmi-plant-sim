@@ -322,9 +322,10 @@ to be written back. The median scan execution takes about 0.5 % of the 10 ms tas
   The PLC decides what to accept: commands are ignored when their permissives are not met.
 - **Stop has its own word.** `%MW0` is written as a whole, so when two clients write it
   within one 10 ms scan the last write counts and the other command is lost. The HMI
-  sends Stop to `%MW6`, where nothing else is written, so a stop is not overwritten. Stop
-  also wins over a start in the same scan. Bit 1 of `%MW0` still works as a stop. The other
-  commands can be overwritten this way and then have to be given again.
+  sends Stop to `%MW6`, where nothing else is written, so a stop sent there is not
+  overwritten. Bit 1 of `%MW0` still works as a stop, but another client can overwrite it
+  like any other command in that word; only `%MW6` gives the guarantee. An overwritten
+  command has to be given again. Stop also wins over a start in the same scan.
 - **Single-item tracking.** One item on the belt between the feeder and the exit at a
   time. It is simple to verify, and every photo-eye transition is checked against the
   expected position, so a stuck sensor is detected and not just tolerated. The cost is
