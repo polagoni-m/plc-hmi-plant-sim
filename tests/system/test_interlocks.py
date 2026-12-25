@@ -128,6 +128,22 @@ def test_manual_feed_checks_infeed_again_after_a_cancelled_pulse(cell):
     pytest.fail("the second command never fell inside the first pulse (host too slow)")
 
 
+def test_manual_pusher_stays_home_after_a_short_air_loss(cell):
+    """Air lost for less than the 200 ms alarm delay: no trip, and no new stroke when it returns."""
+    cell.cmd("manual")
+    cell.wait(lambda t: t["mode"] == "MANUAL", 1.0, "manual")
+    cell.cmd("divert_toggle")
+    cell.wait(lambda t: cell.io()["div_extended"], 1.0, "pusher out")
+    cell.fault(air_loss=True)
+    cell.wait(lambda t: not cell.io()["div_extend"], 0.15, "valve off without air")
+    cell.fault(air_loss=False)
+    cell.wait(lambda t: cell.io()["air_ok"], 0.5, "air back")
+    cell.hold(lambda t: not cell.io()["div_extend"], 0.6, "no stroke without a new command")
+    assert cell.io()["div_retracted"] and not cell.tags()["alarms"], "too short for the air alarm"
+    cell.cmd("divert_toggle")
+    cell.wait(lambda t: cell.io()["div_extended"], 1.0, "pusher out on a new command")
+
+
 def test_manual_pusher_needs_air(cell):
     cell.cmd("manual")
     cell.wait(lambda t: t["mode"] == "MANUAL", 1.0, "manual")
