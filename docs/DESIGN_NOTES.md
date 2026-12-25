@@ -162,7 +162,7 @@ Tests: `docker compose run --rm tests`.
 
 | Result | Value | Producing script | Output file |
 |---|---|---|---|
-| Test suite in Docker | 90 passed (36 unit, 54 system) | `docker compose run --rm tests` | [results/pytest_docker.txt](../results/pytest_docker.txt), [results/junit.xml](../results/junit.xml) |
+| Test suite in Docker | 93 passed (36 unit, 57 system) | `docker compose run --rm tests` | [results/pytest_docker.txt](../results/pytest_docker.txt), [results/junit.xml](../results/junit.xml) |
 | Mean scan period (10 ms task) | 10.0013 ms | [bench/measure.py](../bench/measure.py) `measure_scan` | [results/benchmark.json](../results/benchmark.json) |
 | Scan execution p50 / p99 / max | 54 / 422 / 8598 us | `measure_scan` | [results/benchmark.json](../results/benchmark.json), [results/scan_samples.csv](../results/scan_samples.csv) |
 | Wake-up latency p50 / p99 / max (all scans) | 32 / 2939.9 / 20625 us | `measure_scan` | [results/benchmark.json](../results/benchmark.json) |
