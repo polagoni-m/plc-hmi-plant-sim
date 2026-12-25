@@ -234,7 +234,7 @@ general-purpose OS, so these are not hard real-time numbers.
 | Task wake-up latency, max over all scans in the window | 2982 µs |
 | Remote I/O round trip, plant input -> PLC -> plant output (n=500), p50 / p95 / p99 / max | 18.011 / 22.767 / 23.946 / 31.751 ms |
 | PE_DIVERT input -> pusher valve output (n=5), p50 / max | 24.845 / 33.159 ms |
-| E-stop status input -> drive run output off (n=20), p50 / max | 17.839 / 23.532 ms |
+| E-stop status input -> drive run output off, while jogging in manual mode (n=20), p50 / max | 17.839 / 23.532 ms |
 | HMI command write -> consumed by the PLC (n=200), p50 / p99 | 4.927 / 5.135 ms |
 | Speed step 400 -> 700 mm/s: rise time 10–90 % | 0.879 s |
 | Speed step: overshoot / settling time (2 % band) | 0.0 % / 1.277 s |
@@ -242,17 +242,23 @@ general-purpose OS, so these are not hard real-time numbers.
 | Throughput at 500 mm/s with single-item tracking | 20 items/min |
 
 This run was made on the current program (ST and ladder program, 18 discrete inputs
-and 9 coils polled) on a quiet host. The medians repeat between runs; the tails do not.
-Runs on the program before the ladder program gave a scan-execution p50 of 44–54 µs,
-an I/O round-trip p50 of 18.5–20.8 ms and an E-stop reaction p50 of 16.7–18.7 ms, while
-the max wake-up latency ranged from 1.5 ms (quiet host) to 20.6 ms (busy host), so the
-shorter tails above mostly reflect the quieter host. A later verification rerun of
-`bench.measure` on a busier host (30 s scan window, n=300 round trips) repeated the
-medians (scan execution p50 45 µs, I/O round trip p50 18.102 ms, E-stop reaction p50
-17.126 ms) but not the tails: scan execution p99 169 µs and max 2639 µs, max wake-up
-latency 26.6 ms. The speed step runs with product on
-the belt; an item leaving the belt during the step can show up as a small overshoot
-(earlier runs measured 0 %, 0.33 % and 2.67 %).
+and 9 coils polled) on a quiet host. `results/` holds this run only. Three runs on the
+program before the ladder program are in the git history of that folder
+(`git show 33d7a55:results/BENCHMARK.md`, and the same for `a6fd5f1` and `7ccb121`).
+Over those three, the scan-execution p50 was 43–54 µs, the I/O round-trip p50
+18.4–20.4 ms and the E-stop reaction p50 15.9–17.2 ms, while the max wake-up latency
+ranged from 1.4 to 20.6 ms. The medians stay close between runs; the tails do not, and
+the shorter tails above mostly reflect the quieter host.
+
+The E-stop reaction was measured in manual mode with the belt jogging, not during
+automatic sorting. In both modes the E-stop input is part of the drive's run permissive.
+
+All these runs were made before Stop was added to the manual functions and got its own
+command word. That change adds a few Boolean operations to each scan; the timings were
+not measured again after it.
+
+The speed step runs with product on the belt; an item leaving the belt during the step
+can show up as a small overshoot (the three earlier runs measured 0 %, 0 % and 2.67 %).
 
 The I/O round trip is dominated by the 10 ms Modbus polling of the remote I/O node. An
 input change waits up to one poll to be read, then up to one scan, then up to one poll
@@ -392,10 +398,10 @@ project's own.
 - **The E-stop reset here is the PLC's alarm reset.** It can come from the field reset
   button or the HMI. On a real machine the safety relay has its own manual reset at the
   machine, and the PLC reset only re-arms the sequence after it.
-- **Timing comes from WSL2 and Docker on a shared desktop.** Medians repeat from run to
-  run, but the tails (p99, max) depend on what else the host is doing: on a busy
-  run the max wake-up latency was 20.6–26.6 ms against 1.5 ms on a quiet one. CI on GitHub runners
-  checks behaviour, not these numbers.
+- **Timing comes from WSL2 and Docker on a shared desktop.** Medians stay close from run to
+  run, but the tails (p99, max) depend on what else the host is doing: the max wake-up
+  latency was 3.0 ms in this run and up to 20.6 ms in the earlier ones. CI on GitHub
+  runners checks behaviour, not these numbers.
 - Single-item tracking limits throughput, see above.
 - **The ladder program was authored as PLCopen XML through a script**, not drawn in
   the OpenPLC Editor; it is compiled through xml2st and matiec but was not opened in
