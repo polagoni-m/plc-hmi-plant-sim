@@ -107,8 +107,9 @@ input reads FALSE), or the HMI stop command.
 - **The pusher goes home on Stop, it is not held where it is.** Home is its de-energised
   position, the same one an E-stop, an air loss or a stop in auto mode leads to. No new
   stroke can begin.
-- **Jog does not restart by itself.** `JogInhibit` is set by any stop request or trip and clears
-  when the jog bit has been off for the 300 ms of the TOF. A gap that long in the HMI's
+- **Jog does not start by itself.** `JogInhibit` is set by any stop request or trip and
+  whenever manual motion is not permitted, which includes auto mode. It clears when manual
+  motion is permitted and the jog bit has been off for the 300 ms of the TOF. A gap that long in the HMI's
   refresh counts as a release too.
 - **HMI stop** is one-shot. It does the same as a short press of the stop button: it stops
   the belt until the jog button is released, sends the pusher home and cancels a feeder
@@ -117,6 +118,8 @@ input reads FALSE), or the HMI stop command.
   motion. The reset only clears the trip: a jog button still held does not move the belt
   until it has been released, the pusher stays home, and commands given during the trip
   are not stored.
+- **A mode change needs a jog release too.** A jog button held while manual is selected
+  does not move the belt until it has been released and pressed again.
 
 ## Alarm model (`FB_Alarm`)
 
